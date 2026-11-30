@@ -228,7 +228,7 @@
         <noscript>プランを作るにはブラウザで JavaScript を有効にしてください。</noscript>
       </div>
       <p id="announcement" class="sr-only" role="status"></p>
-      <p class="page-note">滞在・移動時間は目安です。営業時間や休館日はプランに反映していません。</p>
+      <p class="page-note">営業時間・滞在・移動時間は目安です。休館日はプランに反映していません。</p>
     </main>
   </div>
   <template id="step-template">
@@ -249,21 +249,25 @@
 
     const station = { name: "三宮駅", zone: "三宮" };
     const spots = [
-      { name: "生田神社", category: "定番", minutes: 30, zone: "三宮", popularity: 5 },
-      { name: "東門街", category: "食", minutes: 40, zone: "三宮", popularity: 3 },
-      { name: "トアロード", category: "のんびり", minutes: 30, zone: "三宮", popularity: 3 },
-      { name: "風見鶏の館", category: "定番", minutes: 40, zone: "北野", popularity: 5 },
-      { name: "萌黄の館", category: "景色", minutes: 30, zone: "北野", popularity: 4 },
-      { name: "うろこの家", category: "定番", minutes: 40, zone: "北野", popularity: 4 },
-      { name: "北野天満神社", category: "景色", minutes: 20, zone: "北野", popularity: 4 },
-      { name: "布引ハーブ園", category: "景色", minutes: 60, zone: "北野", popularity: 4 },
-      { name: "南京町", category: "食", minutes: 50, zone: "元町", popularity: 5 },
-      { name: "旧居留地", category: "のんびり", minutes: 30, zone: "元町", popularity: 4 },
-      { name: "神戸市立博物館", category: "定番", minutes: 60, zone: "元町", popularity: 4 },
-      { name: "元町商店街", category: "のんびり", minutes: 40, zone: "元町", popularity: 3 },
-      { name: "メリケンパーク", category: "景色", minutes: 40, zone: "ハーバー", popularity: 5 },
-      { name: "神戸ポートタワー", category: "景色", minutes: 50, zone: "ハーバー", popularity: 5 },
-      { name: "ハーバーランド", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5 }
+      { name: "生田神社", category: "定番", minutes: 30, zone: "三宮", popularity: 5, open: 360, close: 1020 },
+      { name: "東門街", category: "食", minutes: 40, zone: "三宮", popularity: 3, open: 1020, close: 1440 },
+      { name: "トアロード", category: "のんびり", minutes: 30, zone: "三宮", popularity: 3, open: null, close: null },
+      { name: "風見鶏の館", category: "定番", minutes: 40, zone: "北野", popularity: 5, open: 540, close: 1080 },
+      { name: "萌黄の館", category: "景色", minutes: 30, zone: "北野", popularity: 4, open: 540, close: 1080 },
+      { name: "うろこの家", category: "定番", minutes: 40, zone: "北野", popularity: 4, open: 540, close: 1080 },
+      { name: "北野天満神社", category: "景色", minutes: 20, zone: "北野", popularity: 4, open: 360, close: 1020 },
+      { name: "布引ハーブ園", category: "景色", minutes: 60, zone: "北野", popularity: 4, open: 600, close: 1020 },
+      { name: "南京町", category: "食", minutes: 50, zone: "元町", popularity: 5, open: 600, close: 1200 },
+      { name: "旧居留地", category: "のんびり", minutes: 30, zone: "元町", popularity: 4, open: null, close: null },
+      { name: "神戸市立博物館", category: "定番", minutes: 60, zone: "元町", popularity: 4, open: 570, close: 1050 },
+      { name: "元町商店街", category: "のんびり", minutes: 40, zone: "元町", popularity: 3, open: null, close: null },
+      { name: "メリケンパーク", category: "景色", minutes: 40, zone: "ハーバー", popularity: 5, open: null, close: null },
+      { name: "神戸ポートタワー", category: "景色", minutes: 50, zone: "ハーバー", popularity: 5, open: 540, close: 1260 },
+      { name: "ハーバーランド", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5, open: 600, close: 1260 },
+      { name: "BE KOBE", category: "景色", minutes: 15, zone: "ハーバー", popularity: 4, open: null, close: null },
+      { name: "神戸市役所 展望ロビー", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: 495, close: 1320 },
+      { name: "布引の滝", category: "景色", minutes: 40, zone: "北野", popularity: 4, open: 420, close: 1020 },
+      { name: "大丸神戸店", category: "のんびり", minutes: 30, zone: "元町", popularity: 3, open: 600, close: 1200 }
     ];
     const travelMinutes = {
       三宮: { 三宮: 10, 北野: 15, 元町: 10, ハーバー: 15 },
@@ -276,7 +280,7 @@
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function buildPlan(limit, mood, pace = "標準", excluded = new Set()) {
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set()) {
       const planningLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const legs = [];
       const remaining = new Set(spots.filter(spot => !excluded.has(spot.name)));
@@ -290,6 +294,10 @@
           const cost = travel + spot.minutes;
           const returnTime = travelMinutes[spot.zone][station.zone];
           if (elapsed + cost + returnTime > planningLimit) continue;
+
+          const arrival = start + elapsed + travel;
+          const departure = arrival + spot.minutes;
+          if (spot.open !== null && (arrival < spot.open || arrival >= 1440 || departure > spot.close)) continue;
 
           const matchesMood = spot.category === mood;
           // Scale the packed score by five to compare ratios with integers.
@@ -318,6 +326,10 @@
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
       return { legs, total };
+    }
+
+    function formatHours(minutes) {
+      return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
     }
 
     function clockParts(minutes) {
@@ -426,7 +438,7 @@
 
     function render({ hours, mood, pace, start }) {
       const limit = hours * 60;
-      const { legs, total } = buildPlan(limit, mood, pace, excluded);
+      const { legs, total } = buildPlan(limit, start, mood, pace, excluded);
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
       if (!Number.isInteger(total) || total > limit || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
@@ -443,8 +455,9 @@
           const route = leg.from.name + " → " + leg.to.name;
           rows.push(makeStep("travel", at, "移動 " + route, "", leg.minutes));
         } else {
-          const { name, zone, category } = leg.spot;
-          const row = makeStep("visit", at, name, zone + "ゾーン ・ " + category, leg.minutes);
+          const { name, zone, category, open, close } = leg.spot;
+          const hoursLabel = open === null ? "" : " ・ " + formatHours(open) + "-" + formatHours(close);
+          const row = makeStep("visit", at, name, zone + "ゾーン ・ " + category + hoursLabel, leg.minutes);
           row.querySelector(".step-content").append(makeSpotAction("外す", name, spot => excluded.add(spot)));
           rows.push(row);
         }
