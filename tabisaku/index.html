@@ -66,6 +66,7 @@
     fieldset { margin: 0 0 1rem; padding: 0; min-width: 0; border: 0; }
     legend { padding: 0; margin-bottom: .45rem; }
     .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+    .choices--pace { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .choice { position: relative; cursor: pointer; }
     .choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
     .choice > span {
@@ -191,6 +192,14 @@
               <label class="choice"><input type="radio" name="mood" value="のんびり"><span>のんびり</span></label>
             </div>
           </fieldset>
+          <fieldset>
+            <legend>ペース</legend>
+            <div class="choices choices--pace">
+              <label class="choice"><input type="radio" name="pace" value="ゆったり"><span>ゆったり</span></label>
+              <label class="choice"><input type="radio" name="pace" value="標準" checked><span>標準</span></label>
+              <label class="choice"><input type="radio" name="pace" value="みっちり"><span>みっちり</span></label>
+            </div>
+          </fieldset>
           <button class="primary" type="submit">プランを作る</button>
           <p class="error" id="error" role="alert" hidden></p>
         </form>
@@ -258,7 +267,10 @@
     const moods = ["定番", "食", "景色", "のんびり"];
     const hourOptions = [2, 3, 4, 5];
 
-    function buildPlan(limit, mood) {
+    const paces = ["ゆったり", "標準", "みっちり"];
+
+    function buildPlan(limit, mood, pace = "標準") {
+      const planningLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const legs = [];
       const remaining = new Set(spots);
       let current = station;
@@ -266,19 +278,33 @@
 
       while (remaining.size) {
         let best = null;
+        const candidates = [];
         for (const spot of remaining) {
           const travel = travelMinutes[current.zone][spot.zone];
           const cost = travel + spot.minutes;
           const returnTime = travelMinutes[spot.zone][station.zone];
-          if (elapsed + cost + returnTime > limit) continue;
+          if (elapsed + cost + returnTime > planningLimit) continue;
 
           const score = spot.popularity + (spot.category === mood ? 8 : 0);
+          const candidate = { spot, travel, cost, score };
+          if (pace === "みっちり") candidates.push(candidate);
           // Compare ratios exactly and keep data order when scores tie.
           if (best === null || score * best.cost > best.score * cost) {
-            best = { spot, travel, cost, score };
+            best = candidate;
           }
         }
         if (best === null) break;
+
+        // Anchor the 5% window to the highest ratio at this stop.
+        const highestRatio = best;
+        for (const candidate of candidates) {
+          const withinFivePercent = 100 * candidate.score * highestRatio.cost >=
+            95 * highestRatio.score * candidate.cost;
+          if (withinFivePercent && (candidate.cost < best.cost ||
+              (candidate.cost === best.cost && candidate.score > best.score))) {
+            best = candidate;
+          }
+        }
 
         legs.push({ type: "travel", from: current, to: best.spot, minutes: best.travel });
         legs.push({ type: "visit", spot: best.spot, minutes: best.spot.minutes });
@@ -349,9 +375,10 @@
       const data = new FormData(form);
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
+      const pace = data.get("pace");
       const [hour, minute] = String(data.get("departure")).split(":").map(Number);
       const start = hour * 60 + minute;
-      if (!hourOptions.includes(hours) || !moods.includes(mood) ||
+      if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) ||
           !Number.isInteger(hour) || hour < 0 || hour > 23 ||
           !Number.isInteger(minute) || minute < 0 || minute > 59) {
         result.hidden = true;
@@ -361,7 +388,7 @@
       }
 
       const limit = hours * 60;
-      const { legs, total } = buildPlan(limit, mood);
+      const { legs, total } = buildPlan(limit, mood, pace);
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
       if (!Number.isInteger(total) || total > limit || total <= 0 || lastLeg?.to !== station) {
