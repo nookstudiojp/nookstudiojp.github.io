@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="空き時間と気分に合わせて、神戸・三宮周辺の観光プランを作るタビサク。">
+  <title>タビサク｜神戸・三宮の旅のしおり</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #FDFAF2;
+      --ink: #191714;
+      --lime: #C5F631;
+      --muted: #605950;
+      --line: #d7d0c2;
+      --wash: #f2ebdd;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 400 1rem/1.65 system-ui, "Hiragino Sans", Meiryo, sans-serif;
+    }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(100% - 3rem, 70rem); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding-block: 1.3rem;
+      border-bottom: 1px solid var(--ink);
+    }
+    .wordmark { font-weight: 650; letter-spacing: .1em; }
+    .region { color: var(--muted); font-size: .79rem; letter-spacing: .1em; }
+    .hero {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(1.8rem, 4vw, 3rem);
+    }
+    h1 { font-size: clamp(1.95rem, 5.3vw, 4.2rem); font-weight: 350; line-height: 1.22; letter-spacing: .025em; }
+    .hero p { max-width: 20rem; color: var(--muted); font-size: .91rem; }
+    .layout { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.8fr); gap: 1.75rem; align-items: start; }
+    .panel { border: 1px solid var(--ink); min-width: 0; }
+    .panel-title { font-size: 1.36rem; font-weight: 450; letter-spacing: .055em; }
+    .controls { padding: clamp(1rem, 3vw, 1.6rem); }
+    .area, .start-field { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+    .area { padding-block: .85rem; margin-top: .45rem; border-bottom: 1px solid var(--line); }
+    .area dt, .start-field label, legend { font-size: .85rem; font-weight: 550; }
+    .area dd { font-size: .83rem; color: var(--muted); }
+    .start-field { margin-block: 1rem; }
+    input[type="time"] { background: transparent; border: 1px solid var(--line); border-radius: 0; padding: .35rem .45rem; min-height: 2.5rem; }
+    fieldset { margin: 0 0 1rem; padding: 0; min-width: 0; border: 0; }
+    legend { padding: 0; margin-bottom: .45rem; }
+    .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+    .choice { position: relative; cursor: pointer; }
+    .choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .choice > span {
+      display: grid;
+      min-height: 2.65rem;
+      place-items: center;
+      border: 1px solid var(--line);
+      text-align: center;
+      font-size: .78rem;
+      white-space: nowrap;
+    }
+    .choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .choice:hover input:not(:checked) + span { background: var(--wash); }
+    .primary {
+      width: 100%;
+      min-height: 3rem;
+      border: 1px solid var(--ink);
+      border-radius: 0;
+      background: var(--lime);
+      font-weight: 650;
+      letter-spacing: .045em;
+    }
+    .primary:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+    .note, .error { color: var(--muted); font-size: .77rem; margin-top: .9rem; }
+    .error { background: var(--wash); padding: .75rem; color: var(--ink); }
+    .numbers, input[type="time"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .result-header { padding: clamp(1rem, 3vw, 1.6rem); background: var(--wash); border-bottom: 1px solid var(--ink); }
+    .result-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
+    .conditions { font-size: .78rem; color: var(--muted); }
+    .summary { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: .6rem; margin-top: .85rem; }
+    .summary div + div { border-left: 1px solid var(--line); padding-left: clamp(.45rem, 2vw, 1rem); }
+    .summary dt { color: var(--muted); font-size: .74rem; }
+    .summary dd { font-size: clamp(.9rem, 2.5vw, 1.25rem); }
+    .summary .next-day { display: inline; }
+    .next-day { color: var(--muted); font: 400 .72rem system-ui, sans-serif; white-space: nowrap; }
+    .timeline { list-style: none; margin: 0; padding: .85rem clamp(.85rem, 3vw, 1.6rem) 1.3rem; }
+    .step { display: grid; grid-template-columns: 3.9rem 1.55rem minmax(0, 1fr); align-items: stretch; }
+    .clock { padding-top: .6rem; font-size: .93rem; }
+    .clock .next-day { display: block; }
+    .axis { position: relative; }
+    .axis::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 1px; background: var(--line); }
+    .step:first-child .axis::before { top: 1.35rem; }
+    .step:last-child .axis::before { bottom: auto; height: 1.35rem; }
+    .axis::after {
+      content: "";
+      position: absolute;
+      top: 1.05rem;
+      left: 50%;
+      translate: -50%;
+      width: .57rem;
+      height: .57rem;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+    }
+    .station .axis::after { background: var(--ink); }
+    .step-content { padding: .5rem 0 .55rem .25rem; }
+    .step-line { display: flex; justify-content: space-between; align-items: baseline; gap: .35rem; }
+    .step-name { font-size: clamp(.94rem, 2vw, 1.09rem); font-weight: 550; overflow-wrap: anywhere; }
+    .step-meta { color: var(--muted); font-size: .77rem; }
+    .duration { color: var(--muted); white-space: nowrap; font-size: .79rem; }
+    .travel .axis::after { display: none; }
+    .travel .clock { font-size: .77rem; padding-top: .33rem; color: var(--muted); }
+    .travel .step-content { padding-block: .28rem; }
+    .travel .step-line { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: .34rem 0; }
+    .travel .step-meta { overflow-wrap: anywhere; }
+    .page-note { padding-block: 1.4rem 2rem; color: var(--muted); font-size: .77rem; }
+    @media (max-width: 740px) {
+      .hero { align-items: start; flex-direction: column; gap: .6rem; }
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    }
+    @media (max-width: 380px) {
+      .wrap { width: calc(100% - 1.5rem); }
+      .step { grid-template-columns: 3rem 1.1rem minmax(0, 1fr); }
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="wordmark">タビサク</p>
+      <p class="region">神戸・三宮周辺</p>
+    </header>
+    <main>
+      <div class="hero">
+        <h1>空き時間で、<br>神戸をめぐる。</h1>
+        <p>空き時間と気分を選ぶと、三宮駅から出発して戻るまでの旅のしおりができます。</p>
+      </div>
+      <div class="layout">
+        <form id="planner" class="panel controls" aria-labelledby="form-title">
+          <h2 class="panel-title" id="form-title">旅の条件</h2>
+          <dl class="area"><dt>エリア</dt><dd>神戸・三宮周辺</dd></dl>
+          <div class="start-field">
+            <label for="departure">出発時刻</label>
+            <input id="departure" name="departure" type="time" value="10:00" required>
+          </div>
+          <fieldset>
+            <legend>空き時間</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="hours" value="2" checked><span><span><b class="numbers">2</b>時間</span></span></label>
+              <label class="choice"><input type="radio" name="hours" value="3"><span><span><b class="numbers">3</b>時間</span></span></label>
+              <label class="choice"><input type="radio" name="hours" value="4"><span><span><b class="numbers">4</b>時間</span></span></label>
+              <label class="choice"><input type="radio" name="hours" value="5"><span><span><b class="numbers">5</b>時間</span></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>気分</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="mood" value="定番" checked><span>定番</span></label>
+              <label class="choice"><input type="radio" name="mood" value="食"><span>食</span></label>
+              <label class="choice"><input type="radio" name="mood" value="景色"><span>景色</span></label>
+              <label class="choice"><input type="radio" name="mood" value="のんびり"><span>のんびり</span></label>
+            </div>
+          </fieldset>
+          <button class="primary" type="submit">プランを作る</button>
+          <p class="error" id="error" role="alert" hidden></p>
+        </form>
+
+        <section class="panel" id="result" aria-labelledby="itinerary-title" hidden>
+          <div class="result-header">
+            <div class="result-heading">
+              <h2 class="panel-title" id="itinerary-title">旅のしおり</h2>
+              <p class="conditions" id="conditions"></p>
+            </div>
+            <dl class="summary">
+              <div><dt>終了時刻</dt><dd class="numbers" id="finish"></dd></div>
+              <div><dt>合計時間</dt><dd id="total"></dd></div>
+              <div><dt>余り時間</dt><dd id="spare"></dd></div>
+            </dl>
+          </div>
+          <ol class="timeline" id="timeline"></ol>
+        </section>
+        <noscript>プランを作るにはブラウザで JavaScript を有効にしてください。</noscript>
+      </div>
+      <p id="announcement" class="sr-only" role="status"></p>
+      <p class="page-note">滞在・移動時間は目安です。営業時間や休館日はプランに反映していません。</p>
+    </main>
+  </div>
+  <template id="step-template">
+    <li class="step">
+      <time class="clock numbers"></time>
+      <span class="axis" aria-hidden="true"></span>
+      <div class="step-content">
+        <div class="step-line">
+          <p class="step-name"></p>
+          <p class="duration"></p>
+        </div>
+        <p class="step-meta"></p>
+      </div>
+    </li>
+  </template>
+  <script>
+    "use strict";
+
+    const station = { name: "三宮駅", zone: "三宮" };
+    const spots = [
+      { name: "生田神社", category: "定番", minutes: 30, zone: "三宮", popularity: 5 },
+      { name: "東門街", category: "食", minutes: 40, zone: "三宮", popularity: 3 },
+      { name: "トアロード", category: "のんびり", minutes: 30, zone: "三宮", popularity: 3 },
+      { name: "風見鶏の館", category: "定番", minutes: 40, zone: "北野", popularity: 5 },
+      { name: "萌黄の館", category: "景色", minutes: 30, zone: "北野", popularity: 4 },
+      { name: "うろこの家", category: "定番", minutes: 40, zone: "北野", popularity: 4 },
+      { name: "北野天満神社", category: "景色", minutes: 20, zone: "北野", popularity: 4 },
+      { name: "南京町", category: "食", minutes: 50, zone: "元町", popularity: 5 },
+      { name: "旧居留地", category: "のんびり", minutes: 30, zone: "元町", popularity: 4 },
+      { name: "神戸市立博物館", category: "定番", minutes: 60, zone: "元町", popularity: 4 },
+      { name: "元町商店街", category: "のんびり", minutes: 40, zone: "元町", popularity: 3 },
+      { name: "メリケンパーク", category: "景色", minutes: 40, zone: "ハーバー", popularity: 5 },
+      { name: "神戸ポートタワー", category: "景色", minutes: 50, zone: "ハーバー", popularity: 5 },
+      { name: "ハーバーランド", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5 }
+    ];
+    const travelMinutes = {
+      三宮: { 三宮: 10, 北野: 15, 元町: 10, ハーバー: 15 },
+      北野: { 三宮: 15, 北野: 10, 元町: 20, ハーバー: 25 },
+      元町: { 三宮: 10, 北野: 20, 元町: 10, ハーバー: 10 },
+      ハーバー: { 三宮: 15, 北野: 25, 元町: 10, ハーバー: 10 }
+    };
+    const moods = ["定番", "食", "景色", "のんびり"];
+    const hourOptions = [2, 3, 4, 5];
+
+    function buildPlan(limit, mood) {
+      const legs = [];
+      const remaining = new Set(spots);
+      let current = station;
+      let elapsed = 0;
+
+      while (remaining.size) {
+        let best = null;
+        for (const spot of remaining) {
+          const travel = travelMinutes[current.zone][spot.zone];
+          const cost = travel + spot.minutes;
+          const returnTime = travelMinutes[spot.zone][station.zone];
+          if (elapsed + cost + returnTime > limit) continue;
+
+          const score = spot.popularity + (spot.category === mood ? 8 : 0);
+          // Compare ratios exactly and keep data order when scores tie.
+          if (best === null || score * best.cost > best.score * cost) {
+            best = { spot, travel, cost, score };
+          }
+        }
+        if (best === null) break;
+
+        legs.push({ type: "travel", from: current, to: best.spot, minutes: best.travel });
+        legs.push({ type: "visit", spot: best.spot, minutes: best.spot.minutes });
+        elapsed += best.cost;
+        current = best.spot;
+        remaining.delete(current);
+      }
+
+      if (current !== station) {
+        legs.push({
+          type: "travel", from: current, to: station,
+          minutes: travelMinutes[current.zone][station.zone]
+        });
+      }
+      const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
+      return { legs, total };
+    }
+
+    function clockParts(minutes) {
+      const twoDigits = number => String(number).padStart(2, "0");
+      return {
+        time: twoDigits(Math.floor(minutes / 60) % 24) + ":" + twoDigits(minutes % 60),
+        nextDay: minutes >= 1440
+      };
+    }
+
+    const element = id => document.getElementById(id);
+    const form = element("planner");
+    const timeline = element("timeline");
+    const result = element("result");
+    const error = element("error");
+    const announcement = element("announcement");
+
+    function setClock(target, minutes) {
+      const { time, nextDay } = clockParts(minutes);
+      target.textContent = time;
+      if (target.tagName === "TIME") target.dateTime = time;
+      if (nextDay) {
+        const label = document.createElement("span");
+        label.className = "next-day";
+        label.textContent = " 翌日";
+        target.append(label);
+      }
+    }
+
+    function setMinutes(target, minutes) {
+      const digits = document.createElement("span");
+      digits.className = "numbers";
+      digits.textContent = minutes;
+      target.replaceChildren(digits, "分");
+    }
+
+    function makeStep(type, at, name, meta, duration) {
+      const row = element("step-template").content.firstElementChild.cloneNode(true);
+      row.classList.add(type);
+      setClock(row.querySelector("time"), at);
+      const title = row.querySelector(".step-name");
+      title.textContent = name;
+      const detail = row.querySelector(".step-meta");
+      detail.textContent = meta;
+      detail.hidden = !meta;
+      if (type === "travel") title.className = "step-meta";
+      if (duration > 0) setMinutes(row.querySelector(".duration"), duration);
+      return row;
+    }
+
+    function render() {
+      const data = new FormData(form);
+      const hours = Number(data.get("hours"));
+      const mood = data.get("mood");
+      const [hour, minute] = String(data.get("departure")).split(":").map(Number);
+      const start = hour * 60 + minute;
+      if (!hourOptions.includes(hours) || !moods.includes(mood) ||
+          !Number.isInteger(hour) || hour < 0 || hour > 23 ||
+          !Number.isInteger(minute) || minute < 0 || minute > 59) {
+        result.hidden = true;
+        error.hidden = false;
+        error.textContent = "空き時間・気分・出発時刻を確認してください。";
+        return;
+      }
+
+      const limit = hours * 60;
+      const { legs, total } = buildPlan(limit, mood);
+      const lastLeg = legs.at(-1);
+      // Verify the full rendered itinerary, including the last leg, before displaying it.
+      if (!Number.isInteger(total) || total > limit || total <= 0 || lastLeg?.to !== station) {
+        result.hidden = true;
+        error.hidden = false;
+        error.textContent = "空き時間内で三宮駅に戻れるプランを作れませんでした。";
+        return;
+      }
+
+      let at = start;
+      const rows = [makeStep("station", at, station.name, "出発", 0)];
+      for (const leg of legs) {
+        if (leg.type === "travel") {
+          const route = leg.from.name + " → " + leg.to.name;
+          rows.push(makeStep("travel", at, "移動 " + route, "", leg.minutes));
+        } else {
+          const { name, zone, category } = leg.spot;
+          rows.push(makeStep("visit", at, name, zone + "ゾーン ・ " + category, leg.minutes));
+        }
+        at += leg.minutes;
+      }
+      rows.push(makeStep("station", at, station.name, "到着", 0));
+
+      error.hidden = true;
+      element("conditions").textContent = mood + " ・ ";
+      const hoursLabel = document.createElement("span");
+      hoursLabel.className = "numbers";
+      hoursLabel.textContent = hours;
+      element("conditions").append(hoursLabel, "時間");
+      setClock(element("finish"), at);
+      setMinutes(element("total"), total);
+      setMinutes(element("spare"), limit - total);
+      timeline.replaceChildren(...rows);
+      result.hidden = false;
+
+      const finish = clockParts(at);
+      announcement.textContent = "旅のしおりを更新しました。合計" + total +
+        "分、終了時刻は" + (finish.nextDay ? "翌日" : "") + finish.time + "です。";
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
