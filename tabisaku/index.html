@@ -112,6 +112,11 @@
     }
     .summary .next-day { display: inline; }
     .next-day { color: var(--muted); font: 400 .72rem system-ui, sans-serif; white-space: nowrap; }
+    .visit .step-meta { display: inline; }
+    .spot-action { background: none; border: 0; padding: .3rem .4rem; color: var(--muted); font-size: .77rem; text-decoration: underline; text-underline-offset: .15em; }
+    .excluded-spots { margin: 0 clamp(.85rem, 3vw, 1.6rem) 1.3rem; padding-top: .5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .77rem; }
+    .excluded-spot { display: inline-block; margin-right: .5rem; }
+    .empty-plan { padding: .85rem clamp(.85rem, 3vw, 1.6rem) 1.3rem; color: var(--muted); font-size: .85rem; }
     .timeline { list-style: none; margin: 0; padding: .85rem clamp(.85rem, 3vw, 1.6rem) 1.3rem; }
     .step { display: grid; grid-template-columns: 3.9rem 1.55rem minmax(0, 1fr); align-items: stretch; }
     .clock { padding-top: .6rem; font-size: .93rem; }
@@ -207,7 +212,7 @@
         <section class="panel" id="result" aria-labelledby="itinerary-title" hidden>
           <div class="result-header">
             <div class="result-heading">
-              <h2 class="panel-title" id="itinerary-title">旅のしおり</h2>
+              <h2 class="panel-title" id="itinerary-title" tabindex="-1">旅のしおり</h2>
               <p class="conditions" id="conditions"></p>
             </div>
             <dl class="summary">
@@ -217,6 +222,8 @@
             </dl>
           </div>
           <ol class="timeline" id="timeline"></ol>
+          <p class="empty-plan" id="empty-plan" hidden>今の条件で追加できるスポットがありません。</p>
+          <div class="excluded-spots" id="excluded-spots" hidden></div>
         </section>
         <noscript>プランを作るにはブラウザで JavaScript を有効にしてください。</noscript>
       </div>
@@ -269,42 +276,32 @@
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function buildPlan(limit, mood, pace = "標準") {
+    function buildPlan(limit, mood, pace = "標準", excluded = new Set()) {
       const planningLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const legs = [];
-      const remaining = new Set(spots);
+      const remaining = new Set(spots.filter(spot => !excluded.has(spot.name)));
       let current = station;
       let elapsed = 0;
 
       while (remaining.size) {
         let best = null;
-        const candidates = [];
         for (const spot of remaining) {
           const travel = travelMinutes[current.zone][spot.zone];
           const cost = travel + spot.minutes;
           const returnTime = travelMinutes[spot.zone][station.zone];
           if (elapsed + cost + returnTime > planningLimit) continue;
 
-          const score = spot.popularity + (spot.category === mood ? 8 : 0);
-          const candidate = { spot, travel, cost, score };
-          if (pace === "みっちり") candidates.push(candidate);
+          const matchesMood = spot.category === mood;
+          // Scale the packed score by five to compare ratios with integers.
+          const score = pace === "みっちり"
+            ? (matchesMood ? 50 : 25) + spot.popularity
+            : spot.popularity + (matchesMood ? 8 : 0);
           // Compare ratios exactly and keep data order when scores tie.
           if (best === null || score * best.cost > best.score * cost) {
-            best = candidate;
+            best = { spot, travel, cost, score };
           }
         }
         if (best === null) break;
-
-        // Anchor the 5% window to the highest ratio at this stop.
-        const highestRatio = best;
-        for (const candidate of candidates) {
-          const withinFivePercent = 100 * candidate.score * highestRatio.cost >=
-            95 * highestRatio.score * candidate.cost;
-          if (withinFivePercent && (candidate.cost < best.cost ||
-              (candidate.cost === best.cost && candidate.score > best.score))) {
-            best = candidate;
-          }
-        }
 
         legs.push({ type: "travel", from: current, to: best.spot, minutes: best.travel });
         legs.push({ type: "visit", spot: best.spot, minutes: best.spot.minutes });
@@ -337,6 +334,10 @@
     const result = element("result");
     const error = element("error");
     const announcement = element("announcement");
+    const excludedPanel = element("excluded-spots");
+    const emptyPlan = element("empty-plan");
+    const excluded = new Set();
+    let activeConditions;
 
     function setClock(target, minutes) {
       const { time, nextDay } = clockParts(minutes);
@@ -371,7 +372,35 @@
       return row;
     }
 
-    function render() {
+    function makeSpotAction(label, name, update) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "spot-action";
+      button.textContent = label;
+      button.setAttribute("aria-label", name + "を" + label);
+      button.addEventListener("click", () => {
+        update(name);
+        render(activeConditions);
+        element("itinerary-title").focus({ preventScroll: true });
+      });
+      return button;
+    }
+
+    function renderExclusions() {
+      excludedPanel.hidden = excluded.size === 0;
+      excludedPanel.replaceChildren();
+      if (excludedPanel.hidden) return;
+
+      excludedPanel.append("外したスポット：");
+      for (const name of excluded) {
+        const item = document.createElement("span");
+        item.className = "excluded-spot";
+        item.append(name, "（", makeSpotAction("戻す", name, spot => excluded.delete(spot)), "）");
+        excludedPanel.append(item);
+      }
+    }
+
+    function submitPlan() {
       const data = new FormData(form);
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
@@ -387,11 +416,20 @@
         return;
       }
 
+      const nextConditions = { hours, mood, pace, start };
+      if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
+        excluded.clear();
+      }
+      activeConditions = nextConditions;
+      render(activeConditions);
+    }
+
+    function render({ hours, mood, pace, start }) {
       const limit = hours * 60;
-      const { legs, total } = buildPlan(limit, mood, pace);
+      const { legs, total } = buildPlan(limit, mood, pace, excluded);
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
-      if (!Number.isInteger(total) || total > limit || total <= 0 || lastLeg?.to !== station) {
+      if (!Number.isInteger(total) || total > limit || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
         result.hidden = true;
         error.hidden = false;
         error.textContent = "空き時間内で三宮駅に戻れるプランを作れませんでした。";
@@ -406,7 +444,9 @@
           rows.push(makeStep("travel", at, "移動 " + route, "", leg.minutes));
         } else {
           const { name, zone, category } = leg.spot;
-          rows.push(makeStep("visit", at, name, zone + "ゾーン ・ " + category, leg.minutes));
+          const row = makeStep("visit", at, name, zone + "ゾーン ・ " + category, leg.minutes);
+          row.querySelector(".step-content").append(makeSpotAction("外す", name, spot => excluded.add(spot)));
+          rows.push(row);
         }
         at += leg.minutes;
       }
@@ -422,6 +462,9 @@
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
       timeline.replaceChildren(...rows);
+      timeline.hidden = legs.length === 0;
+      emptyPlan.hidden = legs.length !== 0;
+      renderExclusions();
       result.hidden = false;
 
       const finish = clockParts(at);
@@ -431,9 +474,9 @@
 
     form.addEventListener("submit", event => {
       event.preventDefault();
-      render();
+      submitPlan();
     });
-    render();
+    submitPlan();
   </script>
 </body>
 </html>
