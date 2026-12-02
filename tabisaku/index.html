@@ -160,6 +160,91 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .studio-footer { border-top: 1px solid var(--line); padding-block: 1rem 1.5rem; font-size: .85rem; }
     .studio-footer a { color: var(--ink); text-underline-offset: .2em; }
+
+    /* Paper, type and the binding of the itinerary. */
+    :root { --mincho: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+    body {
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22grain%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.32%20.72%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.098%200%200%200%200%20.090%200%200%200%200%20.078%200%200%200%20.15%20-.055%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23191714%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h220v220H0z%22%2F%3E%3C%2Fsvg%3E");
+    }
+    .wordmark, h1, .panel-title { font-family: var(--mincho); }
+    .wordmark { font-size: 1.14rem; }
+    h1 { font-weight: 600; line-height: 1.28; }
+    .hero { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+    .controls { border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 74%, transparent); }
+    .section-title { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+    .section-label {
+      writing-mode: vertical-rl;
+      display: inline-block;
+      border-inline: 1px solid var(--line);
+      padding: .24rem .2rem;
+      color: var(--muted);
+      font: 600 .65rem/1 var(--mincho);
+      letter-spacing: .12em;
+      white-space: nowrap;
+    }
+    .result-header {
+      position: relative;
+      padding: clamp(.95rem, 3vw, 1.65rem);
+      border: 1px solid var(--ink);
+      background: color-mix(in srgb, var(--paper) 64%, var(--wash));
+    }
+    .result-header::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid var(--line);
+      pointer-events: none;
+    }
+    .result-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .25rem .75rem;
+    }
+    .seal {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      display: grid;
+      place-items: center;
+      width: 2.7rem;
+      aspect-ratio: 1;
+      border-radius: .25rem;
+      background: #A63C30;
+      color: white;
+      outline: 1px solid var(--paper);
+      outline-offset: -4px;
+      transform: rotate(-6deg);
+      font: 700 .9rem/1 var(--mincho);
+      letter-spacing: .04em;
+    }
+    .summary { grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); }
+    .summary dt { letter-spacing: .08em; }
+    .summary dd { line-height: 1.28; }
+    .summary #total .numbers, .summary #spare .numbers { font-family: var(--mincho); font-weight: 500; }
+    .summary .next-day { display: block; }
+    .axis::before { width: 0; border-left: 2px solid var(--muted); transform: translateX(-50%); }
+    .travel .axis::before { border-left-style: dotted; }
+    .visit .axis::after {
+      width: .72rem;
+      height: .72rem;
+      border: 2px solid var(--muted);
+      box-shadow: inset 0 0 0 1px var(--paper);
+      background: var(--muted);
+    }
+    .travel .step-line { border-block: 0; }
+    .travel .duration {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 2px;
+      padding: .12rem .42rem;
+      flex-shrink: 0;
+    }
+    .travel .duration::before { content: "徒歩"; margin-inline-end: .2em; }
+    @media (max-width: 380px) {
+      .section-label { display: none; }
+      .summary { gap: .4rem; }
+      .summary dd.numbers, .summary dd .numbers { font-size: 1.4rem; }
+    }
   </style>
 </head>
 <body>
@@ -175,7 +260,10 @@
       </div>
       <div class="layout">
         <form id="planner" class="panel controls" aria-labelledby="form-title">
-          <h2 class="panel-title" id="form-title">旅の条件</h2>
+          <div class="section-title">
+            <span class="section-label" aria-hidden="true">条件</span>
+            <h2 class="panel-title" id="form-title">旅の条件</h2>
+          </div>
           <dl class="area"><dt>エリア</dt><dd>神戸・三宮周辺</dd></dl>
           <div class="start-field">
             <label for="departure">出発時刻</label>
@@ -214,7 +302,11 @@
         <section class="panel" id="result" aria-labelledby="itinerary-title" hidden>
           <div class="result-header">
             <div class="result-heading">
-              <h2 class="panel-title" id="itinerary-title" tabindex="-1">旅のしおり</h2>
+              <div class="section-title">
+                <span class="section-label" aria-hidden="true">旅程</span>
+                <h2 class="panel-title" id="itinerary-title" tabindex="-1">旅のしおり</h2>
+              </div>
+              <span class="seal" aria-hidden="true">旅印</span>
               <p class="conditions" id="conditions"></p>
             </div>
             <dl class="summary">
