@@ -98,6 +98,9 @@
     .result-header { padding: clamp(1rem, 3vw, 1.6rem); background: var(--wash); border-bottom: 1px solid var(--line); }
     .result-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
     .conditions { font-size: .78rem; color: var(--muted); }
+    .share-actions { margin-top: .75rem; color: var(--muted); font-size: .77rem; }
+    .share-actions button { min-height: 2rem; }
+    .share-url { display: block; width: 100%; margin-top: .35rem; padding: .4rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; }
     .summary {
       display: grid;
       grid-template-columns: 1.25fr 1fr 1fr;
@@ -339,6 +342,11 @@
               <div><dt>合計時間</dt><dd id="total"></dd></div>
               <div><dt>余り時間</dt><dd id="spare"></dd></div>
             </dl>
+            <div class="share-actions">
+              <button class="spot-action" id="share-plan" type="button">しおりを共有</button>
+              <span id="share-status" role="status"></span>
+              <input class="share-url" id="share-url" type="text" aria-label="しおりの共有URL" readonly hidden>
+            </div>
           </div>
           <p class="pin-notice" id="pin-notice" role="status" hidden></p>
           <ol class="timeline" id="timeline"></ol>
@@ -523,20 +531,57 @@
     const excluded = new Set();
     const pinSelect = element("required-spot");
     const pinNotice = element("pin-notice");
+    const shareStatus = element("share-status");
+    const shareField = element("share-url");
     for (const spot of spots) {
       const option = document.createElement("option");
       option.value = spot.name;
       option.textContent = spot.name;
       pinSelect.append(option);
     }
-    function readLinkedSpot(search) {
-      const name = new URLSearchParams(search).get("spot");
+    function readLinkedSpot(params) {
+      const name = params.get("spot");
       if (!name?.trim()) return null;
       const key = value => value.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
       return spots.find(spot => key(spot.name) === key(name))?.name ?? "";
     }
 
     let activeConditions;
+
+    function makeShareUrl(locationHref, conditions, exclusions) {
+      const url = new URL(locationHref);
+      const { start, hours, mood, pace, returnBuffer, requiredName } = conditions;
+      url.search = new URLSearchParams({
+        departure: clockParts(start).time, hours, mood, pace, returnBuffer
+      }).toString();
+      if (requiredName) url.searchParams.set("spot", requiredName);
+      for (const name of exclusions) url.searchParams.append("exclude", name);
+      url.hash = "result";
+      return url.href;
+    }
+
+    function applyLinkedConditions(params) {
+      const departure = params.get("departure");
+      if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
+        element("departure").value = departure;
+      }
+      const choices = { hours: hourOptions, mood: moods, pace: paces, returnBuffer: bufferOptions };
+      for (const [name, values] of Object.entries(choices)) {
+        const value = params.get(name);
+        if (values.some(option => String(option) === value)) {
+          form.elements.namedItem(name).value = value;
+        }
+      }
+      const linkedSpot = readLinkedSpot(params);
+      if (linkedSpot) {
+        pinSelect.value = linkedSpot;
+      } else if (linkedSpot === "") {
+        const notice = element("spot-handoff");
+        notice.textContent = "リンクのスポットは対象外です。候補から別の場所を選べます。";
+        notice.hidden = false;
+      }
+      return params.getAll("exclude").filter(name => spots.some(spot => spot.name === name));
+    }
 
     function setClock(target, minutes) {
       const { time, nextDay } = clockParts(minutes);
@@ -626,7 +671,7 @@
       }
     }
 
-    function submitPlan() {
+    function submitPlan(linkedExclusions = []) {
       const data = new FormData(form);
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
@@ -647,6 +692,7 @@
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
+      for (const name of linkedExclusions) excluded.add(name);
       nextConditions.requiredName = data.get("requiredSpot") ?? "";
       excluded.delete(nextConditions.requiredName);
       activeConditions = nextConditions;
@@ -716,6 +762,8 @@
       timeline.hidden = legs.length === 0;
       emptyPlan.hidden = legs.length !== 0;
       renderExclusions();
+      shareStatus.textContent = "";
+      shareField.hidden = true;
       result.hidden = false;
 
       const finish = clockParts(at);
@@ -727,15 +775,21 @@
       event.preventDefault();
       submitPlan();
     });
-    const linkedSpot = readLinkedSpot(window.location.search);
-    if (linkedSpot) {
-      pinSelect.value = linkedSpot;
-    } else if (linkedSpot === "") {
-      const notice = element("spot-handoff");
-      notice.textContent = "リンクのスポットは対象外です。候補から別の場所を選べます。";
-      notice.hidden = false;
-    }
-    submitPlan();
+    element("share-plan").addEventListener("click", async () => {
+      const url = makeShareUrl(window.location.href, activeConditions, excluded);
+      shareField.hidden = true;
+      try {
+        await navigator.clipboard.writeText(url);
+        shareStatus.textContent = "共有URLをコピーしました。";
+      } catch {
+        shareStatus.textContent = "コピーできませんでした。下のURLを手動でコピーしてください。";
+        shareField.value = url;
+        shareField.hidden = false;
+        shareField.select();
+      }
+    });
+    const params = new URLSearchParams(window.location.search);
+    submitPlan(applyLinkedConditions(params));
   </script>
 </body>
 </html>
