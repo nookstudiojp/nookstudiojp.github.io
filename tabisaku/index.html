@@ -239,7 +239,9 @@
       padding: .12rem .42rem;
       flex-shrink: 0;
     }
-    .route-link { color: var(--ink); text-underline-offset: .2em; }
+    .route-link { display: inline-flex; align-items: baseline; gap: .35rem; min-height: 24px; padding: .1rem .15rem; color: var(--ink); text-decoration: none; }
+    .route-link-label { border-inline-start: 1px solid var(--line); padding-inline-start: .35rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+    .pin-state { display: inline-block; margin-inline-start: .4rem; padding-inline: .35rem; border: 1px solid var(--line); border-radius: 2px; color: var(--ink); font-size: .72rem; font-weight: 650; white-space: nowrap; }
     .required-spot { display: grid; gap: .35rem; margin-bottom: 1rem; color: var(--muted); font-size: .85rem; }
     .required-spot select { width: 100%; min-width: 0; padding: .55rem; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font: inherit; }
     .pin-notice { padding: .85rem 1rem 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
@@ -300,7 +302,7 @@
               <label class="choice"><input type="radio" name="pace" value="みっちり"><span>みっちり</span></label>
             </div>
           </fieldset>
-          <label class="required-spot" for="required-spot">ここは行く（任意）
+          <label class="required-spot" for="required-spot">必ず行きたい場所（任意）
             <select id="required-spot" name="requiredSpot"><option value="">指定なし</option></select>
           </label>
           <button class="primary" type="submit">プランを作る</button>
@@ -550,8 +552,13 @@
       link.rel = "noopener noreferrer";
       link.className = "route-link";
       link.setAttribute("aria-label", from.name + "から" + to.name + "までの徒歩ルートをGoogleマップで開く（新しいタブ）");
-      setMinutes(link, minutes);
-      link.prepend("徒歩");
+      const duration = document.createElement("span");
+      setMinutes(duration, minutes);
+      duration.prepend("徒歩");
+      const label = document.createElement("span");
+      label.className = "route-link-label";
+      label.textContent = "地図 ↗";
+      link.append(duration, label);
       return link;
     }
 
@@ -649,7 +656,10 @@
           const row = makeStep("visit", at, name, zone + "ゾーン ・ " + category + hoursLabel, leg.minutes);
           const actions = row.querySelector(".step-content");
           if (name === requiredName && !planned.issue) {
-            actions.append(makeSpotAction("固定を解除", name, () => setRequiredSpot(""), name + "の固定を解除"));
+            const state = document.createElement("span");
+            state.className = "pin-state";
+            state.textContent = "固定中";
+            actions.append(state, makeSpotAction("固定を解除", name, () => setRequiredSpot(""), name + "の固定を解除"));
           } else {
             actions.append(
               makeSpotAction("ここは行く", name, setRequiredSpot, name + "を固定"),
