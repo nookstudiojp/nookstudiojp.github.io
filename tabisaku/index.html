@@ -307,6 +307,14 @@
               <label class="choice"><input type="radio" name="pace" value="みっちり"><span>みっちり</span></label>
             </div>
           </fieldset>
+          <fieldset>
+            <legend>駅に戻ってから残す時間</legend>
+            <div class="choices choices--pace">
+              <label class="choice"><input type="radio" name="returnBuffer" value="0"><span>0分</span></label>
+              <label class="choice"><input type="radio" name="returnBuffer" value="10" checked><span>10分</span></label>
+              <label class="choice"><input type="radio" name="returnBuffer" value="20"><span>20分</span></label>
+            </div>
+          </fieldset>
           <label class="required-spot" for="required-spot">必ず行きたい場所（任意）
             <select id="required-spot" name="requiredSpot"><option value="">指定なし</option></select>
           </label>
@@ -406,11 +414,14 @@
     };
     const moods = ["定番", "食", "景色", "のんびり"];
     const hourOptions = [2, 3, 4, 5];
+    const bufferOptions = [0, 10, 20];
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null) {
-      const planningLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0) {
+      const returnLimit = limit - returnBuffer;
+      const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
+      const planningLimit = Math.min(returnLimit, paceLimit);
       const legs = [];
       let pending = requiredSpot;
 
@@ -423,7 +434,12 @@
         if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + requiredSpot.minutes > requiredSpot.close)) {
           return { issue: "営業時間内に到着・滞在できません" };
         }
-        if (after + cost + travelMinutes[requiredSpot.zone][station.zone] > planningLimit) {
+        const returnElapsed = after + cost + travelMinutes[requiredSpot.zone][station.zone];
+        if (returnBuffer > 0 && returnElapsed > returnLimit) {
+          return { issue: "駅に戻ってから" + returnBuffer + "分残すための帰着締切（" +
+            (start + returnLimit >= 1440 ? "翌日" : "") + clockParts(start + returnLimit).time + "）に間に合いません" };
+        }
+        if (returnElapsed > planningLimit) {
           return { issue: "滞在・移動・待ち時間を含めると、空き時間とペースの上限に収まりません" };
         }
         return { spot: requiredSpot, travel, cost, wait };
@@ -615,9 +631,10 @@
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
       const pace = data.get("pace");
+      const returnBuffer = Number(data.get("returnBuffer") ?? NaN);
       const [hour, minute] = String(data.get("departure")).split(":").map(Number);
       const start = hour * 60 + minute;
-      if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) ||
+      if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) || !bufferOptions.includes(returnBuffer) ||
           !Number.isInteger(hour) || hour < 0 || hour > 23 ||
           !Number.isInteger(minute) || minute < 0 || minute > 59) {
         result.hidden = true;
@@ -626,7 +643,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start };
+      const nextConditions = { hours, mood, pace, start, returnBuffer };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -636,18 +653,18 @@
       render(activeConditions);
     }
 
-    function render({ hours, mood, pace, start, requiredName }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer }) {
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? "固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。"
         : requiredSpot ? "ここは行く：" + requiredName : "";
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
-      if (!Number.isInteger(total) || total > limit || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
+      if (!Number.isInteger(total) || total > limit - returnBuffer || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
         result.hidden = true;
         error.hidden = false;
         error.textContent = "空き時間内で三宮駅に戻れるプランを作れませんでした。";
