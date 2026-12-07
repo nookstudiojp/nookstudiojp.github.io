@@ -159,7 +159,10 @@
     }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .studio-footer { border-top: 1px solid var(--line); padding-block: 1rem 1.5rem; font-size: .85rem; }
-    .studio-footer a { color: var(--ink); text-underline-offset: .2em; }
+    .studio-footer { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    .studio-footer a, .discovery-link { color: var(--ink); text-underline-offset: .2em; }
+    .discovery-link { display: inline-block; margin-top: .5rem; font-size: .8rem; }
+    .handoff-note { margin-top: .5rem; color: var(--muted); font-size: .8rem; }
 
     /* Paper, type and the binding of the itinerary. */
     :root { --mincho: "Hiragino Mincho ProN", "Yu Mincho", serif; }
@@ -306,6 +309,8 @@
             <select id="required-spot" name="requiredSpot"><option value="">指定なし</option></select>
           </label>
           <button class="primary" type="submit">プランを作る</button>
+          <a class="discovery-link" href="https://koko-iko-go.base44.app/nearby" target="_blank" rel="noopener noreferrer">近くの候補をココイコで探す ↗</a>
+          <p class="handoff-note" id="spot-handoff" role="status" hidden></p>
           <p class="error" id="error" role="alert" hidden></p>
         </form>
 
@@ -506,6 +511,13 @@
       option.textContent = spot.name;
       pinSelect.append(option);
     }
+    function readLinkedSpot(search) {
+      const name = new URLSearchParams(search).get("spot");
+      if (!name?.trim()) return null;
+      const key = value => value.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
+      return spots.find(spot => key(spot.name) === key(name))?.name ?? "";
+    }
+
     let activeConditions;
 
     function setClock(target, minutes) {
@@ -696,6 +708,14 @@
       event.preventDefault();
       submitPlan();
     });
+    const linkedSpot = readLinkedSpot(window.location.search);
+    if (linkedSpot) {
+      pinSelect.value = linkedSpot;
+    } else if (linkedSpot === "") {
+      const notice = element("spot-handoff");
+      notice.textContent = "リンクのスポットは対象外です。候補から別の場所を選べます。";
+      notice.hidden = false;
+    }
     submitPlan();
   </script>
 </body>
