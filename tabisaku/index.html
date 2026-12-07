@@ -239,7 +239,12 @@
       padding: .12rem .42rem;
       flex-shrink: 0;
     }
-    .travel .duration::before { content: "徒歩"; margin-inline-end: .2em; }
+    .route-link { color: var(--ink); text-underline-offset: .2em; }
+    .required-spot { display: grid; gap: .35rem; margin-bottom: 1rem; color: var(--muted); font-size: .85rem; }
+    .required-spot select { width: 100%; min-width: 0; padding: .55rem; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font: inherit; }
+    .pin-notice { padding: .85rem 1rem 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+    .wait .axis::after { display: none; }
+    .wait .axis::before { border-left-style: dotted; }
     @media (max-width: 380px) {
       .section-label { display: none; }
       .summary { gap: .4rem; }
@@ -295,6 +300,9 @@
               <label class="choice"><input type="radio" name="pace" value="みっちり"><span>みっちり</span></label>
             </div>
           </fieldset>
+          <label class="required-spot" for="required-spot">ここは行く（任意）
+            <select id="required-spot" name="requiredSpot"><option value="">指定なし</option></select>
+          </label>
           <button class="primary" type="submit">プランを作る</button>
           <p class="error" id="error" role="alert" hidden></p>
         </form>
@@ -315,6 +323,7 @@
               <div><dt>余り時間</dt><dd id="spare"></dd></div>
             </dl>
           </div>
+          <p class="pin-notice" id="pin-notice" role="status" hidden></p>
           <ol class="timeline" id="timeline"></ol>
           <p class="empty-plan" id="empty-plan" hidden>今の条件で追加できるスポットがありません。</p>
           <div class="excluded-spots" id="excluded-spots" hidden></div>
@@ -391,9 +400,31 @@
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set()) {
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null) {
       const planningLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const legs = [];
+      let pending = requiredSpot;
+
+      function requiredVisit(from, after) {
+        const travel = travelMinutes[from.zone][requiredSpot.zone];
+        const arrival = start + after + travel;
+        const visitStart = Math.max(arrival, requiredSpot.open ?? arrival);
+        const wait = visitStart - arrival;
+        const cost = travel + wait + requiredSpot.minutes;
+        if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + requiredSpot.minutes > requiredSpot.close)) {
+          return { issue: "営業時間内に到着・滞在できません" };
+        }
+        if (after + cost + travelMinutes[requiredSpot.zone][station.zone] > planningLimit) {
+          return { issue: "滞在・移動・待ち時間を含めると、空き時間とペースの上限に収まりません" };
+        }
+        return { spot: requiredSpot, travel, cost, wait };
+      }
+
+      if (pending) {
+        const visit = requiredVisit(station, 0);
+        if (visit.issue) return visit;
+      }
+
       const remaining = new Set(spots.filter(spot => !excluded.has(spot.name)));
       let current = station;
       let elapsed = 0;
@@ -410,6 +441,8 @@
           const departure = arrival + spot.minutes;
           if (spot.open !== null && (arrival < spot.open || arrival >= 1440 || departure > spot.close)) continue;
 
+          if (pending && spot !== pending && requiredVisit(spot, elapsed + cost).issue) continue;
+
           const matchesMood = spot.category === mood;
           // Scale the packed score by five to compare ratios with integers.
           const score = pace === "みっちり"
@@ -420,10 +453,13 @@
             best = { spot, travel, cost, score };
           }
         }
+        if (best === null && pending) best = requiredVisit(current, elapsed);
         if (best === null) break;
 
         legs.push({ type: "travel", from: current, to: best.spot, minutes: best.travel });
+        if (best.wait > 0) legs.push({ type: "wait", minutes: best.wait });
         legs.push({ type: "visit", spot: best.spot, minutes: best.spot.minutes });
+        if (best.spot === pending) pending = null;
         elapsed += best.cost;
         current = best.spot;
         remaining.delete(current);
@@ -460,6 +496,14 @@
     const excludedPanel = element("excluded-spots");
     const emptyPlan = element("empty-plan");
     const excluded = new Set();
+    const pinSelect = element("required-spot");
+    const pinNotice = element("pin-notice");
+    for (const spot of spots) {
+      const option = document.createElement("option");
+      option.value = spot.name;
+      option.textContent = spot.name;
+      pinSelect.append(option);
+    }
     let activeConditions;
 
     function setClock(target, minutes) {
@@ -495,12 +539,34 @@
       return row;
     }
 
-    function makeSpotAction(label, name, update) {
+    function makeRouteLink(from, to, minutes) {
+      const link = document.createElement("a");
+      const place = spot => spot === station ? "JR 三ノ宮駅 神戸市" : spot.name + " 神戸市";
+      const query = new URLSearchParams({
+        api: "1", origin: place(from), destination: place(to), travelmode: "walking"
+      });
+      link.href = "https://www.google.com/maps/dir/?" + query;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "route-link";
+      link.setAttribute("aria-label", from.name + "から" + to.name + "までの徒歩ルートをGoogleマップで開く（新しいタブ）");
+      setMinutes(link, minutes);
+      link.prepend("徒歩");
+      return link;
+    }
+
+    function setRequiredSpot(name) {
+      pinSelect.value = name;
+      excluded.delete(name);
+      activeConditions.requiredName = name;
+    }
+
+    function makeSpotAction(label, name, update, accessibleLabel = name + "を" + label) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "spot-action";
       button.textContent = label;
-      button.setAttribute("aria-label", name + "を" + label);
+      button.setAttribute("aria-label", accessibleLabel);
       button.addEventListener("click", () => {
         update(name);
         render(activeConditions);
@@ -543,13 +609,21 @@
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
+      nextConditions.requiredName = data.get("requiredSpot") ?? "";
+      excluded.delete(nextConditions.requiredName);
       activeConditions = nextConditions;
       render(activeConditions);
     }
 
-    function render({ hours, mood, pace, start }) {
+    function render({ hours, mood, pace, start, requiredName }) {
       const limit = hours * 60;
-      const { legs, total } = buildPlan(limit, start, mood, pace, excluded);
+      const requiredSpot = spots.find(spot => spot.name === requiredName);
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded) : planned;
+      pinNotice.hidden = !requiredSpot;
+      pinNotice.textContent = planned.issue
+        ? "固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。"
+        : requiredSpot ? "ここは行く：" + requiredName : "";
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
       if (!Number.isInteger(total) || total > limit || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
@@ -564,12 +638,24 @@
       for (const leg of legs) {
         if (leg.type === "travel") {
           const route = leg.from.name + " → " + leg.to.name;
-          rows.push(makeStep("travel", at, "移動 " + route, "", leg.minutes));
+          const row = makeStep("travel", at, "移動 " + route, "", leg.minutes);
+          row.querySelector(".duration").replaceChildren(makeRouteLink(leg.from, leg.to, leg.minutes));
+          rows.push(row);
+        } else if (leg.type === "wait") {
+          rows.push(makeStep("wait", at, "開場まで待つ", "", leg.minutes));
         } else {
           const { name, zone, category, open, close } = leg.spot;
           const hoursLabel = open === null ? "" : " ・ " + formatHours(open) + "-" + formatHours(close);
           const row = makeStep("visit", at, name, zone + "ゾーン ・ " + category + hoursLabel, leg.minutes);
-          row.querySelector(".step-content").append(makeSpotAction("外す", name, spot => excluded.add(spot)));
+          const actions = row.querySelector(".step-content");
+          if (name === requiredName && !planned.issue) {
+            actions.append(makeSpotAction("固定を解除", name, () => setRequiredSpot(""), name + "の固定を解除"));
+          } else {
+            actions.append(
+              makeSpotAction("ここは行く", name, setRequiredSpot, name + "を固定"),
+              makeSpotAction("外す", name, spot => excluded.add(spot))
+            );
+          }
           rows.push(row);
         }
         at += leg.minutes;
