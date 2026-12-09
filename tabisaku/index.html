@@ -353,6 +353,15 @@
             </div>
           </fieldset>
           <fieldset>
+            <legend data-en="Group size">人数</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="people" value="1" checked><span data-en="1 person">1人</span></label>
+              <label class="choice"><input type="radio" name="people" value="2"><span data-en="2 people">2人</span></label>
+              <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
+              <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
             <legend data-en="Pace">ペース</legend>
             <div class="choices choices--pace">
               <label class="choice"><input type="radio" name="pace" value="ゆったり"><span data-en="Easy">ゆったり</span></label>
@@ -498,10 +507,32 @@
     const moods = ["定番", "食", "景色", "のんびり"];
     const hourOptions = [2, 3, 4, 5];
     const bufferOptions = [0, 10, 20];
+    const peopleOptions = [1, 2, 3, 4];
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0) {
+    function groupTravelMinutes(from, to, people) {
+      const minutes = travelMinutes[from.zone][to.zone];
+      const factor = people === 4 ? 12 : people === 3 ? 11 : 10;
+      return Math.ceil(minutes * factor / 10);
+    }
+
+    function groupVisitMinutes(spot, people) {
+      return spot.minutes + (spot.category === "食" ? Math.max(0, people - 2) * 5 : 0);
+    }
+
+    function groupPopularity(spot, people) {
+      let bonus = 0;
+      if (people === 1 && ["景色", "のんびり"].includes(spot.category)) bonus = 2;
+      if (people === 3 && ["食", "定番"].includes(spot.category)) bonus = 2;
+      if (people === 4) {
+        const minutes = groupVisitMinutes(spot, people);
+        bonus = minutes >= 45 ? 2 : minutes <= 20 ? -2 : 0;
+      }
+      return spot.popularity + bonus;
+    }
+
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1) {
       const returnLimit = limit - returnBuffer;
       const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const planningLimit = Math.min(returnLimit, paceLimit);
@@ -509,15 +540,16 @@
       let pending = requiredSpot;
 
       function requiredVisit(from, after) {
-        const travel = travelMinutes[from.zone][requiredSpot.zone];
+        const travel = groupTravelMinutes(from, requiredSpot, people);
+        const stay = groupVisitMinutes(requiredSpot, people);
         const arrival = start + after + travel;
         const visitStart = Math.max(arrival, requiredSpot.open ?? arrival);
         const wait = visitStart - arrival;
-        const cost = travel + wait + requiredSpot.minutes;
-        if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + requiredSpot.minutes > requiredSpot.close)) {
+        const cost = travel + wait + stay;
+        if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + stay > requiredSpot.close)) {
           return { issue: "営業時間内に到着・滞在できません" };
         }
-        const returnElapsed = after + cost + travelMinutes[requiredSpot.zone][station.zone];
+        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, station, people);
         if (returnBuffer > 0 && returnElapsed > returnLimit) {
           return { issue: "駅に戻ってから" + returnBuffer + "分残すための帰着締切（" +
             (start + returnLimit >= 1440 ? "翌日" : "") + clockParts(start + returnLimit).time + "）に間に合いません" };
@@ -525,7 +557,7 @@
         if (returnElapsed > planningLimit) {
           return { issue: "滞在・移動・待ち時間を含めると、空き時間とペースの上限に収まりません" };
         }
-        return { spot: requiredSpot, travel, cost, wait };
+        return { spot: requiredSpot, travel, cost, wait, stay };
       }
 
       if (pending) {
@@ -540,25 +572,27 @@
       while (remaining.size) {
         let best = null;
         for (const spot of remaining) {
-          const travel = travelMinutes[current.zone][spot.zone];
-          const cost = travel + spot.minutes;
-          const returnTime = travelMinutes[spot.zone][station.zone];
+          const travel = groupTravelMinutes(current, spot, people);
+          const stay = groupVisitMinutes(spot, people);
+          const cost = travel + stay;
+          const returnTime = groupTravelMinutes(spot, station, people);
           if (elapsed + cost + returnTime > planningLimit) continue;
 
           const arrival = start + elapsed + travel;
-          const departure = arrival + spot.minutes;
+          const departure = arrival + stay;
           if (spot.open !== null && (arrival < spot.open || arrival >= 1440 || departure > spot.close)) continue;
 
           if (pending && spot !== pending && requiredVisit(spot, elapsed + cost).issue) continue;
 
           const matchesMood = spot.category === mood;
+          const popularity = groupPopularity(spot, people);
           // Scale the packed score by five to compare ratios with integers.
           const score = pace === "みっちり"
-            ? (matchesMood ? 50 : 25) + spot.popularity
-            : spot.popularity + (matchesMood ? 8 : 0);
+            ? (matchesMood ? 50 : 25) + popularity
+            : popularity + (matchesMood ? 8 : 0);
           // Compare ratios exactly and keep data order when scores tie.
           if (best === null || score * best.cost > best.score * cost) {
-            best = { spot, travel, cost, score };
+            best = { spot, travel, cost, score, stay };
           }
         }
         if (best === null && pending) best = requiredVisit(current, elapsed);
@@ -566,7 +600,7 @@
 
         legs.push({ type: "travel", from: current, to: best.spot, minutes: best.travel });
         if (best.wait > 0) legs.push({ type: "wait", minutes: best.wait });
-        legs.push({ type: "visit", spot: best.spot, minutes: best.spot.minutes });
+        legs.push({ type: "visit", spot: best.spot, minutes: best.stay });
         if (best.spot === pending) pending = null;
         elapsed += best.cost;
         current = best.spot;
@@ -576,7 +610,7 @@
       if (current !== station) {
         legs.push({
           type: "travel", from: current, to: station,
-          minutes: travelMinutes[current.zone][station.zone]
+          minutes: groupTravelMinutes(current, station, people)
         });
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
@@ -656,11 +690,16 @@
 
     let activeConditions;
 
+    function peopleLabel(people) {
+      return tr(people === 4 ? "4人以上" : people + "人",
+        people === 4 ? "4+ people" : people === 1 ? "1 person" : people + " people");
+    }
+
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people } = conditions;
       url.search = new URLSearchParams({
-        departure: clockParts(start).time, hours, mood, pace, returnBuffer, lang: language
+        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, lang: language
       }).toString();
       if (requiredName) url.searchParams.set("spot", requiredName);
       for (const name of exclusions) url.searchParams.append("exclude", name);
@@ -673,7 +712,7 @@
       if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
         element("departure").value = departure;
       }
-      const choices = { hours: hourOptions, mood: moods, pace: paces, returnBuffer: bufferOptions };
+      const choices = { hours: hourOptions, mood: moods, pace: paces, returnBuffer: bufferOptions, people: peopleOptions };
       for (const [name, values] of Object.entries(choices)) {
         const value = params.get(name);
         if (values.some(option => String(option) === value)) {
@@ -789,9 +828,10 @@
       const mood = data.get("mood");
       const pace = data.get("pace");
       const returnBuffer = Number(data.get("returnBuffer") ?? NaN);
+      const people = Number(data.get("people") ?? NaN);
       const [hour, minute] = String(data.get("departure")).split(":").map(Number);
       const start = hour * 60 + minute;
-      if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) || !bufferOptions.includes(returnBuffer) ||
+      if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) || !bufferOptions.includes(returnBuffer) || !peopleOptions.includes(people) ||
           !Number.isInteger(hour) || hour < 0 || hour > 23 ||
           !Number.isInteger(minute) || minute < 0 || minute > 59) {
         result.hidden = true;
@@ -801,7 +841,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start, returnBuffer };
+      const nextConditions = { hours, mood, pace, start, returnBuffer, people };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -823,11 +863,11 @@
       return name + " does not fit the free time and pace.";
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer, people }) {
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
@@ -882,7 +922,7 @@
       const hoursLabel = document.createElement("span");
       hoursLabel.className = "numbers";
       hoursLabel.textContent = hours;
-      element("conditions").append(hoursLabel, tr("時間", " h"));
+      element("conditions").append(hoursLabel, tr("時間 ・ ", " h · "), peopleLabel(people));
       setClock(element("finish"), at);
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
@@ -902,7 +942,7 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people }, primaryLegs, removed) {
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
       const unavailable = new Set(removed);
@@ -910,7 +950,7 @@
         if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
       }
       if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
@@ -1069,12 +1109,12 @@
         ctx.restore();
       });
 
-      const { hours, mood, pace, start, returnBuffer } = activeConditions;
+      const { hours, mood, pace, start, returnBuffer, people } = activeConditions;
       const paceEn = { "ゆったり": "Easy", "標準": "Normal", "みっちり": "Packed" };
       const startTime = clockParts(start).time;
       const conditions = tr(
-        `${startTime} 出発 ・ ${hours}時間 ・ ${mood} ・ ${pace} ・ 駅で${returnBuffer}分残す`,
-        `Start ${startTime} · ${hours} h · ${categoriesEn[mood]} · ${paceEn[pace]} · ${returnBuffer} min at station`);
+        `${startTime} 出発 ・ ${hours}時間 ・ ${mood} ・ ${pace} ・ ${peopleLabel(people)} ・ 駅で${returnBuffer}分残す`,
+        `Start ${startTime} · ${hours} h · ${categoriesEn[mood]} · ${paceEn[pace]} · ${peopleLabel(people)} · ${returnBuffer} min at station`);
       let y = textBlock(conditions, summaryX, 182, summaryRight - summaryX, small, 37, muted);
       if (!pinNotice.hidden) {
         y = textBlock(pinNotice.textContent, summaryX, y + 8, summaryRight - summaryX, small, 37, muted);
@@ -1224,7 +1264,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261209-6";
+    const BUILD_ID = "20261209-7";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
