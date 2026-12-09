@@ -1079,5 +1079,38 @@
     updateLanguage();
     submitPlan(applyLinkedConditions(params));
   </script>
+  <script>
+    "use strict";
+
+    // Update this ID for every deployment of this HTML.
+    const BUILD_ID = "20261209-2";
+    let checkingForUpdate = false;
+
+    async function checkForUpdate() {
+      if (checkingForUpdate) return;
+      checkingForUpdate = true;
+      try {
+        const response = await fetch(location.href, { cache: "no-store" });
+        if (!response.ok) return;
+        const html = await response.text();
+        const latestBuild = html.match(/^\s*const BUILD_ID = "([A-Za-z0-9._-]+)";\s*$/m)?.[1];
+        if (!latestBuild || latestBuild === BUILD_ID) return;
+
+        const reloadKey = "tabisaku:reloaded:" + latestBuild;
+        if (sessionStorage.getItem(reloadKey)) return;
+        sessionStorage.setItem(reloadKey, "1");
+        location.reload();
+      } catch {
+        // Keep the current page when offline or when storage is unavailable.
+      } finally {
+        checkingForUpdate = false;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkForUpdate();
+    });
+    checkForUpdate();
+  </script>
 </body>
 </html>
