@@ -112,6 +112,9 @@
     .conditions { font-size: .78rem; color: var(--muted); }
     .share-actions { margin-top: .75rem; color: var(--muted); font-size: .77rem; }
     .share-actions button { min-height: 2rem; }
+    .alternative-action { margin: 0 clamp(.85rem, 3vw, 1.6rem) 1.3rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+    .alternative-button { padding: .6rem 1rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); font-weight: 550; font-size: .85rem; }
+    .alternative { margin-top: 1rem; min-width: 0; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 1rem); }
     .share-url { display: block; width: 100%; margin-top: .35rem; padding: .4rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; }
     .summary {
       display: grid;
@@ -401,6 +404,24 @@
           <ol class="timeline" id="timeline"></ol>
           <p class="empty-plan" id="empty-plan" hidden data-en="No stops fit these settings.">今の条件で追加できるスポットがありません。</p>
           <div class="excluded-spots" id="excluded-spots" hidden></div>
+          <div class="alternative-action">
+            <button class="alternative-button" id="show-alternative" type="button" aria-controls="alternative" aria-expanded="false" data-en="See another plan">別のプランも見る</button>
+          </div>
+          <section class="alternative" id="alternative" aria-labelledby="alternative-title" hidden>
+            <div class="result-header">
+              <div class="section-title">
+                <span class="section-label" aria-hidden="true" data-en="ROUTE">旅程</span>
+                <h2 class="panel-title" id="alternative-title" tabindex="-1" data-en="Plan 2">第2プラン</h2>
+              </div>
+              <dl class="summary" id="alternative-summary" hidden>
+                <div><dt data-en="Return">終了時刻</dt><dd class="numbers" id="alternative-finish"></dd></div>
+                <div><dt data-en="Total">合計時間</dt><dd id="alternative-total"></dd></div>
+                <div><dt data-en="Time left">余り時間</dt><dd id="alternative-spare"></dd></div>
+              </dl>
+            </div>
+            <p class="empty-plan" id="alternative-empty" role="status" data-en="No alternative plan fits these settings." hidden>この条件では別のプランを作れません。</p>
+            <ol class="timeline" id="alternative-timeline"></ol>
+          </section>
         </section>
         <noscript>プランを作るにはブラウザで JavaScript を有効にしてください。 <span lang="en">Enable JavaScript to build a plan.</span></noscript>
       </div>
@@ -733,6 +754,7 @@
       button.setAttribute("aria-label", accessibleLabel);
       button.addEventListener("click", () => {
         update(name);
+        hideAlternative();
         render(activeConditions);
         element("itinerary-title").focus({ preventScroll: true });
       });
@@ -756,6 +778,7 @@
     }
 
     function submitPlan(linkedExclusions = []) {
+      hideAlternative();
       const data = new FormData(form);
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
@@ -858,6 +881,7 @@
       setClock(element("finish"), at);
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
+      primaryLegs = legs;
       timeline.replaceChildren(...rows);
       timeline.hidden = legs.length === 0;
       emptyPlan.hidden = legs.length !== 0;
@@ -872,6 +896,86 @@
         "旅のしおりを更新しました。合計" + total + "分、終了時刻は" + (finish.nextDay ? "翌日" : "") + finish.time + "です。",
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
+
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer }, primaryLegs, removed) {
+      const limit = hours * 60;
+      const requiredSpot = spots.find(spot => spot.name === requiredName);
+      const unavailable = new Set(removed);
+      for (const leg of primaryLegs) {
+        if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
+      }
+      if (requiredSpot) unavailable.delete(requiredSpot.name);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer);
+      if (plan.issue) return null;
+      const visits = plan.legs.filter(leg => leg.type === "visit");
+      // A pin alone is not a different itinerary when it already appears in plan 1.
+      const primaryNames = new Set(primaryLegs.filter(leg => leg.type === "visit").map(leg => leg.spot.name));
+      if (!visits.some(leg => !primaryNames.has(leg.spot.name))) return null;
+      if (requiredSpot && !visits.some(leg => leg.spot === requiredSpot)) return null;
+      if (!Number.isInteger(plan.total) || plan.total < 0 || plan.total > limit - returnBuffer ||
+          plan.legs.at(-1)?.to !== station) return null;
+      return plan;
+    }
+
+    let primaryLegs = [];
+    const alternative = element("alternative");
+    const alternativeButton = element("show-alternative");
+
+    function hideAlternative() {
+      alternative.hidden = true;
+      alternativeButton.setAttribute("aria-expanded", "false");
+    }
+
+    function renderAlternative() {
+      const plan = buildAlternativePlan(activeConditions, primaryLegs, excluded);
+      const summary = element("alternative-summary");
+      const list = element("alternative-timeline");
+      const notice = element("alternative-empty");
+      alternative.hidden = false;
+      alternativeButton.setAttribute("aria-expanded", "true");
+      summary.hidden = !plan;
+      list.hidden = !plan;
+      notice.hidden = !!plan;
+      list.replaceChildren();
+      if (!plan) return;
+
+      let at = activeConditions.start;
+      const rows = [makeStep("station", at, spotLabel(station), tr("出発", "Depart"), 0)];
+      for (const leg of plan.legs) {
+        let row;
+        if (leg.type === "travel") {
+          const route = spotLabel(leg.from) + " → " + spotLabel(leg.to);
+          row = makeStep("travel", at, tr("移動 ", "To: ") + route, "", leg.minutes);
+          row.querySelector(".duration").replaceChildren(makeRouteLink(leg.from, leg.to, leg.minutes));
+        } else if (leg.type === "wait") {
+          row = makeStep("wait", at, tr("開場まで待つ", "Wait for opening"), "", leg.minutes);
+        } else {
+          const { name, zone, category, open, close } = leg.spot;
+          const hoursLabel = open === null ? "" : tr(" ・ ", " · ") + formatHours(open) + "-" + formatHours(close);
+          const meta = tr(zone + "ゾーン ・ " + category, zonesEn[zone] + " · " + categoriesEn[category]);
+          row = makeStep("visit", at, spotLabel(leg.spot), meta + hoursLabel, leg.minutes);
+          if (name === activeConditions.requiredName) {
+            const state = document.createElement("span");
+            state.className = "pin-state";
+            state.textContent = tr("固定中", "Pinned");
+            row.querySelector(".step-content").append(state);
+          }
+        }
+        rows.push(row);
+        at += leg.minutes;
+      }
+      rows.push(makeStep("station", at, spotLabel(station), tr("到着", "Arrive"), 0));
+      setClock(element("alternative-finish"), at);
+      setMinutes(element("alternative-total"), plan.total);
+      setMinutes(element("alternative-spare"), activeConditions.hours * 60 - plan.total);
+      list.replaceChildren(...rows);
+    }
+
+    alternativeButton.addEventListener("click", () => {
+      renderAlternative();
+      element("alternative-title").focus({ preventScroll: true });
+      alternative.scrollIntoView({ block: "start" });
+    });
 
     function createItineraryImage() {
       const canvas = document.createElement("canvas");
@@ -1095,7 +1199,10 @@
         const previousShareMessage = shareMessage;
         const showShareField = !shareField.hidden;
         updateLanguage();
-        if (!result.hidden) render(activeConditions);
+        if (!result.hidden) {
+          render(activeConditions);
+          if (!alternative.hidden) renderAlternative();
+        }
         if (!error.hidden && errorMessage) error.textContent = tr(...errorMessage);
         if (previousShareMessage && showShareField) {
           shareMessage = previousShareMessage;
@@ -1112,7 +1219,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261209-4";
+    const BUILD_ID = "20261209-5";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
