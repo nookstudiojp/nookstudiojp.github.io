@@ -367,6 +367,7 @@
               <label class="choice"><input type="radio" name="mood" value="食"><span data-en="Food">食</span></label>
               <label class="choice"><input type="radio" name="mood" value="景色"><span data-en="Views">景色</span></label>
               <label class="choice"><input type="radio" name="mood" value="のんびり"><span data-en="Relax">のんびり</span></label>
+              <label class="choice"><input type="radio" name="mood" value="チル"><span data-en="Chill">チル</span></label>
             </div>
           </fieldset>
           <fieldset>
@@ -514,7 +515,8 @@
       { name: "北野工房のまち", nameEn: "Kitano Kobo no Machi", category: "のんびり", minutes: 40, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
       { name: "神戸煉瓦倉庫", nameEn: "Kobe Brick Warehouse", category: "のんびり", minutes: 30, zone: "ハーバー", popularity: 3, open: null, close: null, kidOk: true },
       { name: "東遊園地", nameEn: "Higashi Yuenchi Park", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: null, close: null, kidOk: true },
-      { name: "神戸アンパンマンミュージアム", nameEn: "Kobe Anpanman Children's Museum", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null, kidOk: true }
+      { name: "神戸アンパンマンミュージアム", nameEn: "Kobe Anpanman Children's Museum", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "神戸サウナ＆スパ", nameEn: "Kobe Sauna & Spa", category: "チル", minutes: 90, zone: "三宮", popularity: 5, open: null, close: null, kidOk: false }
     ];
     const travelMinutes = {
       三宮: { 三宮: 10, 北野: 15, 元町: 10, ハーバー: 15 },
@@ -522,7 +524,7 @@
       元町: { 三宮: 10, 北野: 20, 元町: 10, ハーバー: 10 },
       ハーバー: { 三宮: 15, 北野: 25, 元町: 10, ハーバー: 10 }
     };
-    const moods = ["定番", "食", "景色", "のんびり"];
+    const moods = ["定番", "食", "景色", "のんびり", "チル"];
     const hourOptions = [2, 3, 4, 5];
     const bufferOptions = [0, 10, 20];
     const peopleOptions = [1, 2, 3, 4];
@@ -669,7 +671,7 @@
     const tr = (ja, en) => language === "en" ? en : ja;
     const spotLabel = spot => tr(spot.name, spot.nameEn);
     const spotByName = new Map(spots.map(spot => [spot.name, spot]));
-    const categoriesEn = { "定番": "Highlights", "食": "Food", "景色": "Views", "のんびり": "Relax" };
+    const categoriesEn = { "定番": "Highlights", "食": "Food", "景色": "Views", "のんびり": "Relax", "チル": "Chill" };
     const zonesEn = { "三宮": "Sannomiya", "北野": "Kitano", "元町": "Motomachi", "ハーバー": "Harbor" };
     const staticLabels = Array.from(document.querySelectorAll("[data-en]"),
       target => [target.firstChild, target.firstChild.nodeValue, target.dataset.en]);
@@ -1323,7 +1325,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-2";
+    const BUILD_ID = "20261210-3";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
