@@ -108,7 +108,8 @@
       min-height: 3rem;
       border: 1.5px solid var(--ink);
       border-radius: 999px;
-      background: var(--lime);
+      background: var(--ink);
+      color: #fff;
       font-weight: 650;
       letter-spacing: .045em;
     }
@@ -190,7 +191,13 @@
     .studio-footer { border-top: 1px solid var(--line); padding-block: 1rem 1.5rem; font-size: .85rem; }
     .studio-footer { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
     .studio-footer a, .discovery-link { color: var(--ink); text-underline-offset: .2em; }
-    .discovery-link { display: inline-block; margin-top: .5rem; font-size: .8rem; }
+    .discovery-link { display: inline-block; margin-top: .65rem; font-size: .8rem; color: var(--muted); text-decoration: underline; }
+    .advanced-conditions { margin-bottom: 1rem; border-block: 1px solid var(--line); }
+    .advanced-conditions > summary { display: flex; align-items: center; gap: .55rem; padding: .75rem 0; list-style: none; cursor: pointer; color: var(--ink); font-size: .85rem; }
+    .advanced-conditions > summary::-webkit-details-marker { display: none; }
+    .advanced-conditions > summary::before { content: "＋"; flex-shrink: 0; }
+    .advanced-conditions[open] > summary::before { content: "−"; }
+    .advanced-conditions[open] > summary { margin-bottom: .5rem; }
     .handoff-note { margin-top: .5rem; color: var(--muted); font-size: .8rem; }
 
     /* Paper, type and the binding of the itinerary. */
@@ -389,6 +396,8 @@
               <label class="choice"><input type="radio" name="mood" value="チル"><span data-en="Chill">チル</span></label>
             </div>
           </fieldset>
+          <details class="advanced-conditions" id="advanced-conditions">
+            <summary><span data-en="Set preferences (optional)">こだわり条件を設定する（任意）</span></summary>
           <fieldset>
             <legend data-en="Group size">人数</legend>
             <div class="choices">
@@ -437,12 +446,17 @@
           <label class="required-spot" for="required-spot"><span data-en="Must-visit spot (optional)">必ず行きたい場所（任意）</span>
             <select id="required-spot" name="requiredSpot"><option value="" data-en="None">指定なし</option></select>
           </label>
+          </details>
           <button class="primary" type="submit" data-en="Build plan">プランを作る</button>
           <a class="discovery-link" href="https://koko-iko-go.base44.app/nearby" target="_blank" rel="noopener noreferrer" data-en="Find spots on Koko-Iko ↗">近くの候補をココイコで探す ↗</a>
           <p class="handoff-note" id="spot-handoff" role="status" hidden></p>
           <p class="error" id="error" role="alert" hidden></p>
         </form>
 
+        <section class="panel result-header" id="initial-guide" aria-labelledby="guide-title">
+          <h2 class="panel-title" id="guide-title" data-en="Itinerary">旅のしおり</h2>
+          <p class="note" data-en="Choose your conditions and tap the button to build your plan.">条件を選んで「プランを作る」を押してください。</p>
+        </section>
         <section class="panel" id="result" aria-labelledby="itinerary-title" hidden>
           <div class="result-header">
             <div class="result-heading">
@@ -1134,6 +1148,7 @@
       shareMessage = null;
       shareStatus.textContent = "";
       shareField.hidden = true;
+      element("initial-guide").hidden = true;
       result.hidden = false;
 
       const finish = clockParts(at);
@@ -1477,13 +1492,20 @@
       });
     }
     updateLanguage();
-    submitPlan(applyLinkedConditions(params));
+    const linkedExclusions = applyLinkedConditions(params);
+    const restored = new FormData(form);
+    const advancedDefaults = { people: "1", kids: null, pace: "標準", speed: "normal", returnBuffer: "10", budget: "none", requiredSpot: "" };
+    element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
+    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "spot", "exclude"];
+    if (window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key))) {
+      submitPlan(linkedExclusions);
+    }
   </script>
   <script>
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-13";
+    const BUILD_ID = "20261210-14";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
