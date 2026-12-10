@@ -346,6 +346,7 @@
               <label class="choice"><input type="radio" name="persona" value="couple"><span data-en="Couple">カップル</span></label>
               <label class="choice"><input type="radio" name="persona" value="family"><span data-en="Family">家族</span></label>
               <label class="choice"><input type="radio" name="persona" value="student"><span data-en="Student">学生</span></label>
+              <label class="choice"><input type="radio" name="persona" value="friends"><span data-en="Friends">友達</span></label>
             </div>
           </fieldset>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
@@ -781,13 +782,15 @@
       ["business", { people: 1, mood: "定番", pace: "標準" }],
       ["couple", { people: 2, mood: "景色", pace: "ゆったり" }],
       ["family", { people: 4, mood: "定番", pace: "ゆったり" }],
-      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1" }]
+      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1" }],
+      ["friends", { people: 2, mood: "食", pace: "標準", budget: "none" }]
     ]);
 
     function applyPersona(persona) {
       if (!personaPresets.has(persona)) return;
       form.elements.namedItem("persona").value = persona;
       if (persona === "family") element("kids").checked = true;
+      if (persona === "friends") element("kids").checked = false;
       const preset = personaPresets.get(persona);
       if (preset) {
         for (const [name, value] of Object.entries(preset)) {
@@ -1416,7 +1419,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-9";
+    const BUILD_ID = "20261210-10";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
