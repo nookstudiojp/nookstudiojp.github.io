@@ -1219,7 +1219,9 @@
     alternativeButton.addEventListener("click", () => {
       renderAlternative();
       element("alternative-title").focus({ preventScroll: true });
-      alternative.scrollIntoView({ block: "start" });
+      if (!element("alternative-summary").hidden) {
+        alternative.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
 
     function createItineraryImage() {
@@ -1426,6 +1428,9 @@
     form.addEventListener("submit", event => {
       event.preventDefault();
       submitPlan();
+      if (!result.hidden && error.hidden && emptyPlan.hidden) {
+        result.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
     element("share-plan").addEventListener("click", async () => {
       const url = makeShareUrl(window.location.href, activeConditions, excluded);
@@ -1469,7 +1474,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-11";
+    const BUILD_ID = "20261210-12";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
