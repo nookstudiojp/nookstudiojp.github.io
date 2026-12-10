@@ -329,6 +329,16 @@
             <span class="section-label" aria-hidden="true" data-en="SETUP">条件</span>
             <h2 class="panel-title" id="form-title" data-en="Trip setup">旅の条件</h2>
           </div>
+          <fieldset>
+            <legend data-en="Persona">ペルソナ</legend>
+            <div class="choices choices--pace">
+              <label class="choice"><input type="radio" name="persona" value="none" checked><span data-en="No preset">指定なし</span></label>
+              <label class="choice"><input type="radio" name="persona" value="business"><span data-en="Business trip">出張</span></label>
+              <label class="choice"><input type="radio" name="persona" value="couple"><span data-en="Couple">カップル</span></label>
+              <label class="choice"><input type="radio" name="persona" value="family"><span data-en="Family">家族</span></label>
+              <label class="choice"><input type="radio" name="persona" value="student"><span data-en="Student">学生</span></label>
+            </div>
+          </fieldset>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
           <div class="start-field">
             <label for="departure" data-en="Start time">出発時刻</label>
@@ -695,11 +705,30 @@
         people === 4 ? "4+ people" : people === 1 ? "1 person" : people + " people");
     }
 
+    const personaPresets = new Map([
+      ["none", null],
+      ["business", { people: 1, mood: "定番", pace: "標準" }],
+      ["couple", { people: 2, mood: "景色", pace: "ゆったり" }],
+      ["family", { people: 4, mood: "定番", pace: "ゆったり" }],
+      ["student", { people: 2, mood: "食", pace: "みっちり" }]
+    ]);
+
+    function applyPersona(persona) {
+      if (!personaPresets.has(persona)) return;
+      form.elements.namedItem("persona").value = persona;
+      const preset = personaPresets.get(persona);
+      if (preset) {
+        for (const [name, value] of Object.entries(preset)) {
+          form.elements.namedItem(name).value = String(value);
+        }
+      }
+    }
+
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona } = conditions;
       url.search = new URLSearchParams({
-        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, lang: language
+        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, persona, lang: language
       }).toString();
       if (requiredName) url.searchParams.set("spot", requiredName);
       for (const name of exclusions) url.searchParams.append("exclude", name);
@@ -708,6 +737,7 @@
     }
 
     function applyLinkedConditions(params) {
+      applyPersona(params.get("persona"));
       const departure = params.get("departure");
       if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
         element("departure").value = departure;
@@ -846,6 +876,8 @@
         excluded.clear();
       }
       for (const name of linkedExclusions) excluded.add(name);
+      const persona = data.get("persona");
+      nextConditions.persona = personaPresets.has(persona) ? persona : "none";
       nextConditions.requiredName = data.get("requiredSpot") ?? "";
       excluded.delete(nextConditions.requiredName);
       activeConditions = nextConditions;
@@ -1218,6 +1250,9 @@
       }
     });
 
+    form.addEventListener("change", event => {
+      if (event.target.name === "persona") applyPersona(event.target.value);
+    });
     form.addEventListener("submit", event => {
       event.preventDefault();
       submitPlan();
@@ -1264,7 +1299,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261209-7";
+    const BUILD_ID = "20261210-1";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
