@@ -95,6 +95,13 @@
     .choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
     .choice:hover input:not(:checked) + span { background: var(--wash); }
+    .kids-toggle { display: flex; align-items: center; gap: .6rem; width: fit-content; margin: .65rem 0 0; cursor: pointer; color: var(--ink); font-size: .85rem; }
+    .kids-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .kids-switch { display: inline-block; width: 2.5rem; height: 1.4rem; border: 1px solid var(--ink); border-radius: 999px; position: relative; flex: 0 0 auto; }
+    .kids-switch::after { content: ""; position: absolute; top: .15rem; left: .15rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+    .kids-toggle input:checked + .kids-switch { background: var(--ink); }
+    .kids-toggle input:checked + .kids-switch::after { background: var(--paper); transform: translateX(1.1rem); }
+    .kids-toggle input:focus-visible + .kids-switch { outline: 2px solid var(--ink); outline-offset: 2px; }
     .primary {
       width: 100%;
       min-height: 3rem;
@@ -370,6 +377,7 @@
               <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
               <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
             </div>
+            <label class="kids-toggle"><input type="checkbox" name="kids" id="kids" role="switch" value="1"><span class="kids-switch" aria-hidden="true"></span><span data-en="With kids">子供連れ</span></label>
           </fieldset>
           <fieldset>
             <legend data-en="Pace">ペース</legend>
@@ -421,7 +429,7 @@
           </div>
           <p class="pin-notice" id="pin-notice" role="status" hidden></p>
           <ol class="timeline" id="timeline"></ol>
-          <p class="empty-plan" id="empty-plan" hidden data-en="No stops fit these settings.">今の条件で追加できるスポットがありません。</p>
+          <p class="empty-plan" id="empty-plan" hidden>今の条件で追加できるスポットがありません。</p>
           <div class="excluded-spots" id="excluded-spots" hidden></div>
           <div class="alternative-action">
             <button class="alternative-button" id="show-alternative" type="button" aria-controls="alternative" aria-expanded="false" data-en="See another plan">別のプランも見る</button>
@@ -438,7 +446,7 @@
                 <div><dt data-en="Time left">余り時間</dt><dd id="alternative-spare"></dd></div>
               </dl>
             </div>
-            <p class="empty-plan" id="alternative-empty" role="status" data-en="No alternative plan fits these settings." hidden>この条件では別のプランを作れません。</p>
+            <p class="empty-plan" id="alternative-empty" role="status" hidden>この条件では別のプランを作れません。</p>
             <ol class="timeline" id="alternative-timeline"></ol>
           </section>
         </section>
@@ -469,44 +477,44 @@
 
     const station = { name: "三宮駅", nameEn: "Sannomiya Station", zone: "三宮" };
     const spots = [
-      { name: "生田神社", nameEn: "Ikuta Shrine", category: "定番", minutes: 30, zone: "三宮", popularity: 5, open: 360, close: 1020 },
-      { name: "東門街", nameEn: "Higashimon Street", category: "食", minutes: 40, zone: "三宮", popularity: 3, open: 1020, close: 1440 },
-      { name: "トアロード", nameEn: "Tor Road", category: "のんびり", minutes: 30, zone: "三宮", popularity: 3, open: null, close: null },
-      { name: "風見鶏の館", nameEn: "Weathercock House", category: "定番", minutes: 40, zone: "北野", popularity: 5, open: 540, close: 1080 },
-      { name: "萌黄の館", nameEn: "Moegi House", category: "景色", minutes: 30, zone: "北野", popularity: 4, open: 540, close: 1080 },
-      { name: "うろこの家", nameEn: "Uroko House", category: "定番", minutes: 40, zone: "北野", popularity: 4, open: 540, close: 1080 },
-      { name: "北野天満神社", nameEn: "Kitano Tenman Shrine", category: "景色", minutes: 20, zone: "北野", popularity: 4, open: 360, close: 1020 },
-      { name: "布引ハーブ園", nameEn: "Kobe Nunobiki Herb Gardens", category: "景色", minutes: 60, zone: "北野", popularity: 4, open: 600, close: 1020 },
-      { name: "南京町", nameEn: "Nankinmachi Chinatown", category: "食", minutes: 50, zone: "元町", popularity: 5, open: 600, close: 1200 },
-      { name: "旧居留地", nameEn: "Kobe Former Foreign Settlement", category: "のんびり", minutes: 30, zone: "元町", popularity: 4, open: null, close: null },
-      { name: "神戸市立博物館", nameEn: "Kobe City Museum", category: "定番", minutes: 60, zone: "元町", popularity: 4, open: 570, close: 1050 },
-      { name: "元町商店街", nameEn: "Motomachi Shopping Street", category: "のんびり", minutes: 40, zone: "元町", popularity: 3, open: null, close: null },
-      { name: "メリケンパーク", nameEn: "Meriken Park", category: "景色", minutes: 40, zone: "ハーバー", popularity: 5, open: null, close: null },
-      { name: "神戸ポートタワー", nameEn: "Kobe Port Tower", category: "景色", minutes: 50, zone: "ハーバー", popularity: 5, open: 540, close: 1260 },
-      { name: "ハーバーランド", nameEn: "Kobe Harborland", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5, open: 600, close: 1260 },
-      { name: "BE KOBE", nameEn: "BE KOBE", category: "景色", minutes: 15, zone: "ハーバー", popularity: 4, open: null, close: null },
-      { name: "神戸市役所 展望ロビー", nameEn: "Kobe City Hall Observation Lobby", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: 495, close: 1320 },
-      { name: "布引の滝", nameEn: "Nunobiki Falls", category: "景色", minutes: 40, zone: "北野", popularity: 4, open: 420, close: 1020 },
-      { name: "大丸神戸店", nameEn: "Daimaru Kobe", category: "のんびり", minutes: 30, zone: "元町", popularity: 3, open: 600, close: 1200 },
-      { name: "ヴィーナスブリッジ", nameEn: "Venus Bridge", category: "景色", minutes: 20, zone: "北野", popularity: 4, open: null, close: null },
-      { name: "みはらし展望台", nameEn: "Miharashi Viewpoint", category: "景色", minutes: 20, zone: "北野", popularity: 3, open: null, close: null },
-      { name: "子宝の樹", nameEn: "Kodakara Tree", category: "景色", minutes: 20, zone: "北野", popularity: 3, open: null, close: null },
-      { name: "北野 異人館街", nameEn: "Kitano Ijinkan District", category: "定番", minutes: 45, zone: "北野", popularity: 5, open: null, close: null },
-      { name: "カワサキワールド", nameEn: "Kawasaki Good Times World", category: "定番", minutes: 45, zone: "ハーバー", popularity: 5, open: 600, close: 1080 },
-      { name: "神戸海洋博物館", nameEn: "Kobe Maritime Museum", category: "定番", minutes: 45, zone: "ハーバー", popularity: 5, open: 600, close: 1080 },
-      { name: "KOBEとんぼ玉ミュージアム", nameEn: "KOBE Lampwork Glass Museum", category: "定番", minutes: 60, zone: "元町", popularity: 3, open: null, close: null },
-      { name: "神戸トリックアート 不思議な領事館", nameEn: "Kobe Trick Art Museum", category: "定番", minutes: 60, zone: "北野", popularity: 3, open: null, close: null },
-      { name: "神戸華僑歴史博物館", nameEn: "Kobe Overseas Chinese History Museum", category: "定番", minutes: 60, zone: "元町", popularity: 3, open: null, close: null },
-      { name: "湊川神社宝物殿", nameEn: "Minatogawa Shrine Treasure Hall", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null },
-      { name: "戦没した船と海員の資料館", nameEn: "Museum of Ships and Seafarers Lost in War", category: "定番", minutes: 60, zone: "元町", popularity: 4, open: null, close: null },
-      { name: "ダルビッシュ コート", nameEn: "Darvish Court", category: "定番", minutes: 60, zone: "北野", popularity: 3, open: null, close: null },
-      { name: "アトア", nameEn: "átoa", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5, open: null, close: null },
-      { name: "蝶屋", nameEn: "Choya Gallery", category: "のんびり", minutes: 40, zone: "元町", popularity: 3, open: null, close: null },
-      { name: "相楽園", nameEn: "Sorakuen Garden", category: "景色", minutes: 45, zone: "元町", popularity: 4, open: null, close: null },
-      { name: "北野工房のまち", nameEn: "Kitano Kobo no Machi", category: "のんびり", minutes: 40, zone: "北野", popularity: 3, open: null, close: null },
-      { name: "神戸煉瓦倉庫", nameEn: "Kobe Brick Warehouse", category: "のんびり", minutes: 30, zone: "ハーバー", popularity: 3, open: null, close: null },
-      { name: "東遊園地", nameEn: "Higashi Yuenchi Park", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: null, close: null },
-      { name: "神戸アンパンマンミュージアム", nameEn: "Kobe Anpanman Children's Museum", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null }
+      { name: "生田神社", nameEn: "Ikuta Shrine", category: "定番", minutes: 30, zone: "三宮", popularity: 5, open: 360, close: 1020, kidOk: true },
+      { name: "東門街", nameEn: "Higashimon Street", category: "食", minutes: 40, zone: "三宮", popularity: 3, open: 1020, close: 1440, kidOk: false },
+      { name: "トアロード", nameEn: "Tor Road", category: "のんびり", minutes: 30, zone: "三宮", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "風見鶏の館", nameEn: "Weathercock House", category: "定番", minutes: 40, zone: "北野", popularity: 5, open: 540, close: 1080, kidOk: true },
+      { name: "萌黄の館", nameEn: "Moegi House", category: "景色", minutes: 30, zone: "北野", popularity: 4, open: 540, close: 1080, kidOk: true },
+      { name: "うろこの家", nameEn: "Uroko House", category: "定番", minutes: 40, zone: "北野", popularity: 4, open: 540, close: 1080, kidOk: true },
+      { name: "北野天満神社", nameEn: "Kitano Tenman Shrine", category: "景色", minutes: 20, zone: "北野", popularity: 4, open: 360, close: 1020, kidOk: true },
+      { name: "布引ハーブ園", nameEn: "Kobe Nunobiki Herb Gardens", category: "景色", minutes: 60, zone: "北野", popularity: 4, open: 600, close: 1020, kidOk: true },
+      { name: "南京町", nameEn: "Nankinmachi Chinatown", category: "食", minutes: 50, zone: "元町", popularity: 5, open: 600, close: 1200, kidOk: true },
+      { name: "旧居留地", nameEn: "Kobe Former Foreign Settlement", category: "のんびり", minutes: 30, zone: "元町", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "神戸市立博物館", nameEn: "Kobe City Museum", category: "定番", minutes: 60, zone: "元町", popularity: 4, open: 570, close: 1050, kidOk: true },
+      { name: "元町商店街", nameEn: "Motomachi Shopping Street", category: "のんびり", minutes: 40, zone: "元町", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "メリケンパーク", nameEn: "Meriken Park", category: "景色", minutes: 40, zone: "ハーバー", popularity: 5, open: null, close: null, kidOk: true },
+      { name: "神戸ポートタワー", nameEn: "Kobe Port Tower", category: "景色", minutes: 50, zone: "ハーバー", popularity: 5, open: 540, close: 1260, kidOk: true },
+      { name: "ハーバーランド", nameEn: "Kobe Harborland", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5, open: 600, close: 1260, kidOk: true },
+      { name: "BE KOBE", nameEn: "BE KOBE", category: "景色", minutes: 15, zone: "ハーバー", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "神戸市役所 展望ロビー", nameEn: "Kobe City Hall Observation Lobby", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: 495, close: 1320, kidOk: true },
+      { name: "布引の滝", nameEn: "Nunobiki Falls", category: "景色", minutes: 40, zone: "北野", popularity: 4, open: 420, close: 1020, kidOk: true },
+      { name: "大丸神戸店", nameEn: "Daimaru Kobe", category: "のんびり", minutes: 30, zone: "元町", popularity: 3, open: 600, close: 1200, kidOk: true },
+      { name: "ヴィーナスブリッジ", nameEn: "Venus Bridge", category: "景色", minutes: 20, zone: "北野", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "みはらし展望台", nameEn: "Miharashi Viewpoint", category: "景色", minutes: 20, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "子宝の樹", nameEn: "Kodakara Tree", category: "景色", minutes: 20, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "北野 異人館街", nameEn: "Kitano Ijinkan District", category: "定番", minutes: 45, zone: "北野", popularity: 5, open: null, close: null, kidOk: true },
+      { name: "カワサキワールド", nameEn: "Kawasaki Good Times World", category: "定番", minutes: 45, zone: "ハーバー", popularity: 5, open: 600, close: 1080, kidOk: true },
+      { name: "神戸海洋博物館", nameEn: "Kobe Maritime Museum", category: "定番", minutes: 45, zone: "ハーバー", popularity: 5, open: 600, close: 1080, kidOk: true },
+      { name: "KOBEとんぼ玉ミュージアム", nameEn: "KOBE Lampwork Glass Museum", category: "定番", minutes: 60, zone: "元町", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "神戸トリックアート 不思議な領事館", nameEn: "Kobe Trick Art Museum", category: "定番", minutes: 60, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "神戸華僑歴史博物館", nameEn: "Kobe Overseas Chinese History Museum", category: "定番", minutes: 60, zone: "元町", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "湊川神社宝物殿", nameEn: "Minatogawa Shrine Treasure Hall", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "戦没した船と海員の資料館", nameEn: "Museum of Ships and Seafarers Lost in War", category: "定番", minutes: 60, zone: "元町", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "ダルビッシュ コート", nameEn: "Darvish Court", category: "定番", minutes: 60, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "アトア", nameEn: "átoa", category: "定番", minutes: 60, zone: "ハーバー", popularity: 5, open: null, close: null, kidOk: true },
+      { name: "蝶屋", nameEn: "Choya Gallery", category: "のんびり", minutes: 40, zone: "元町", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "相楽園", nameEn: "Sorakuen Garden", category: "景色", minutes: 45, zone: "元町", popularity: 4, open: null, close: null, kidOk: true },
+      { name: "北野工房のまち", nameEn: "Kitano Kobo no Machi", category: "のんびり", minutes: 40, zone: "北野", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "神戸煉瓦倉庫", nameEn: "Kobe Brick Warehouse", category: "のんびり", minutes: 30, zone: "ハーバー", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "東遊園地", nameEn: "Higashi Yuenchi Park", category: "景色", minutes: 20, zone: "三宮", popularity: 3, open: null, close: null, kidOk: true },
+      { name: "神戸アンパンマンミュージアム", nameEn: "Kobe Anpanman Children's Museum", category: "定番", minutes: 60, zone: "ハーバー", popularity: 4, open: null, close: null, kidOk: true }
     ];
     const travelMinutes = {
       三宮: { 三宮: 10, 北野: 15, 元町: 10, ハーバー: 15 },
@@ -521,10 +529,11 @@
 
     const paces = ["ゆったり", "標準", "みっちり"];
 
-    function groupTravelMinutes(from, to, people) {
+    function groupTravelMinutes(from, to, people, kids = false) {
       const minutes = travelMinutes[from.zone][to.zone];
       const factor = people === 4 ? 12 : people === 3 ? 11 : 10;
-      return Math.ceil(minutes * factor / 10);
+      const groupMinutes = Math.ceil(minutes * factor / 10);
+      return kids ? Math.ceil(groupMinutes * 11 / 10) : groupMinutes;
     }
 
     function groupVisitMinutes(spot, people) {
@@ -542,15 +551,18 @@
       return spot.popularity + bonus;
     }
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1) {
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false) {
       const returnLimit = limit - returnBuffer;
       const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const planningLimit = Math.min(returnLimit, paceLimit);
       const legs = [];
       let pending = requiredSpot;
+      if (kids && requiredSpot?.kidOk === false) {
+        return { issue: "子供連れ向けの候補ではありません" };
+      }
 
       function requiredVisit(from, after) {
-        const travel = groupTravelMinutes(from, requiredSpot, people);
+        const travel = groupTravelMinutes(from, requiredSpot, people, kids);
         const stay = groupVisitMinutes(requiredSpot, people);
         const arrival = start + after + travel;
         const visitStart = Math.max(arrival, requiredSpot.open ?? arrival);
@@ -559,7 +571,7 @@
         if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + stay > requiredSpot.close)) {
           return { issue: "営業時間内に到着・滞在できません" };
         }
-        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, station, people);
+        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, station, people, kids);
         if (returnBuffer > 0 && returnElapsed > returnLimit) {
           return { issue: "駅に戻ってから" + returnBuffer + "分残すための帰着締切（" +
             (start + returnLimit >= 1440 ? "翌日" : "") + clockParts(start + returnLimit).time + "）に間に合いません" };
@@ -575,17 +587,17 @@
         if (visit.issue) return visit;
       }
 
-      const remaining = new Set(spots.filter(spot => !excluded.has(spot.name)));
+      const remaining = new Set(spots.filter(spot => !excluded.has(spot.name) && (!kids || spot.kidOk !== false)));
       let current = station;
       let elapsed = 0;
 
       while (remaining.size) {
         let best = null;
         for (const spot of remaining) {
-          const travel = groupTravelMinutes(current, spot, people);
+          const travel = groupTravelMinutes(current, spot, people, kids);
           const stay = groupVisitMinutes(spot, people);
           const cost = travel + stay;
-          const returnTime = groupTravelMinutes(spot, station, people);
+          const returnTime = groupTravelMinutes(spot, station, people, kids);
           if (elapsed + cost + returnTime > planningLimit) continue;
 
           const arrival = start + elapsed + travel;
@@ -620,7 +632,7 @@
       if (current !== station) {
         legs.push({
           type: "travel", from: current, to: station,
-          minutes: groupTravelMinutes(current, station, people)
+          minutes: groupTravelMinutes(current, station, people, kids)
         });
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
@@ -716,6 +728,7 @@
     function applyPersona(persona) {
       if (!personaPresets.has(persona)) return;
       form.elements.namedItem("persona").value = persona;
+      if (persona === "family") element("kids").checked = true;
       const preset = personaPresets.get(persona);
       if (preset) {
         for (const [name, value] of Object.entries(preset)) {
@@ -726,9 +739,9 @@
 
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids } = conditions;
       url.search = new URLSearchParams({
-        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, persona, lang: language
+        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, persona, kids: kids ? "1" : "0", lang: language
       }).toString();
       if (requiredName) url.searchParams.set("spot", requiredName);
       for (const name of exclusions) url.searchParams.append("exclude", name);
@@ -738,6 +751,8 @@
 
     function applyLinkedConditions(params) {
       applyPersona(params.get("persona"));
+      const kids = params.get("kids");
+      if (kids === "1" || kids === "0") element("kids").checked = kids === "1";
       const departure = params.get("departure");
       if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
         element("departure").value = departure;
@@ -859,6 +874,7 @@
       const pace = data.get("pace");
       const returnBuffer = Number(data.get("returnBuffer") ?? NaN);
       const people = Number(data.get("people") ?? NaN);
+      const kids = data.get("kids") === "1";
       const [hour, minute] = String(data.get("departure")).split(":").map(Number);
       const start = hour * 60 + minute;
       if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) || !bufferOptions.includes(returnBuffer) || !peopleOptions.includes(people) ||
@@ -871,7 +887,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start, returnBuffer, people };
+      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -886,6 +902,7 @@
 
     function pinIssueEn(issue, spot, start, limit, returnBuffer) {
       const name = spot.nameEn;
+      if (issue.startsWith("子供連れ")) return name + " is not included in family-friendly plans.";
       if (issue.startsWith("営業時間")) return name + " does not fit its opening hours.";
       if (issue.startsWith("駅に戻ってから")) {
         const { time, nextDay } = clockParts(start + limit - returnBuffer);
@@ -895,11 +912,11 @@
       return name + " does not fit the free time and pace.";
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer, people }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids }) {
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
@@ -955,6 +972,7 @@
       hoursLabel.className = "numbers";
       hoursLabel.textContent = hours;
       element("conditions").append(hoursLabel, tr("時間 ・ ", " h · "), peopleLabel(people));
+      if (kids) element("conditions").append(tr(" ・ 子供連れ", " · With kids"));
       setClock(element("finish"), at);
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
@@ -962,6 +980,9 @@
       timeline.replaceChildren(...rows);
       timeline.hidden = legs.length === 0;
       emptyPlan.hidden = legs.length !== 0;
+      emptyPlan.textContent = kids && start >= 19 * 60
+        ? tr("子供連れ向けのプランが組めませんでした", "No family-friendly plan fits.")
+        : tr("今の条件で追加できるスポットがありません。", "No stops fit these settings.");
       renderExclusions();
       shareMessage = null;
       shareStatus.textContent = "";
@@ -974,7 +995,7 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids }, primaryLegs, removed) {
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
       const unavailable = new Set(removed);
@@ -982,7 +1003,7 @@
         if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
       }
       if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
@@ -1013,6 +1034,9 @@
       summary.hidden = !plan;
       list.hidden = !plan;
       notice.hidden = !!plan;
+      notice.textContent = activeConditions.kids && activeConditions.start >= 19 * 60
+        ? tr("子供連れ向けのプランが組めませんでした", "No family-friendly plan fits.")
+        : tr("この条件では別のプランを作れません。", "No alternative plan fits these settings.");
       list.replaceChildren();
       if (!plan) return;
 
@@ -1141,13 +1165,13 @@
         ctx.restore();
       });
 
-      const { hours, mood, pace, start, returnBuffer, people } = activeConditions;
+      const { hours, mood, pace, start, returnBuffer, people, kids } = activeConditions;
       const paceEn = { "ゆったり": "Easy", "標準": "Normal", "みっちり": "Packed" };
       const startTime = clockParts(start).time;
       const conditions = tr(
         `${startTime} 出発 ・ ${hours}時間 ・ ${mood} ・ ${pace} ・ ${peopleLabel(people)} ・ 駅で${returnBuffer}分残す`,
         `Start ${startTime} · ${hours} h · ${categoriesEn[mood]} · ${paceEn[pace]} · ${peopleLabel(people)} · ${returnBuffer} min at station`);
-      let y = textBlock(conditions, summaryX, 182, summaryRight - summaryX, small, 37, muted);
+      let y = textBlock(conditions + (kids ? tr(" ・ 子供連れ", " · With kids") : ""), summaryX, 182, summaryRight - summaryX, small, 37, muted);
       if (!pinNotice.hidden) {
         y = textBlock(pinNotice.textContent, summaryX, y + 8, summaryRight - summaryX, small, 37, muted);
       }
@@ -1299,7 +1323,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-1";
+    const BUILD_ID = "20261210-2";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
