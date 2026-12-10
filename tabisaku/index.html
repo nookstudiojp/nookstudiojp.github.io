@@ -201,8 +201,18 @@
     .wordmark, h1, .panel-title { font-family: var(--mincho); }
     .wordmark { font-size: 1.14rem; }
     h1 { font-weight: 600; line-height: 1.28; }
-    .hero { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
-    .controls { border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 74%, transparent); }
+    .hero { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; position: relative; isolation: isolate; }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 -.65rem;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255, 248, 236, .80), rgba(255, 248, 236, .74) 75%, rgba(255, 248, 236, 0) 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 .65rem, #000 calc(100% - .65rem), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 .65rem, #000 calc(100% - .65rem), transparent);
+    }
+    .controls { border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--paper) 86%, transparent); }
     .section-title { display: flex; align-items: center; gap: .75rem; min-width: 0; }
     .section-label {
       writing-mode: vertical-rl;
@@ -320,7 +330,6 @@
     <header class="masthead">
       <p class="wordmark" data-en="Tabisaku">タビサク</p>
       <div class="masthead-tools">
-        <p class="region" data-en="Kobe / Sannomiya">神戸・三宮周辺</p>
         <div class="language-switch" id="language-switch" role="group" aria-label="表示言語">
           <button type="button" lang="ja" data-language="ja" aria-label="日本語" aria-pressed="true">JP</button>
           <button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">EN</button>
@@ -339,7 +348,7 @@
             <h2 class="panel-title" id="form-title" data-en="Trip setup">旅の条件</h2>
           </div>
           <fieldset>
-            <legend data-en="Persona">ペルソナ</legend>
+            <legend data-en="Style">スタイル</legend>
             <div class="choices choices--pace">
               <label class="choice"><input type="radio" name="persona" value="none" checked><span data-en="No preset">指定なし</span></label>
               <label class="choice"><input type="radio" name="persona" value="business"><span data-en="Business trip">出張</span></label>
@@ -1474,7 +1483,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-12";
+    const BUILD_ID = "20261210-13";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
