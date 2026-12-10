@@ -198,6 +198,10 @@
     .advanced-conditions > summary::before { content: "＋"; flex-shrink: 0; }
     .advanced-conditions[open] > summary::before { content: "−"; }
     .advanced-conditions[open] > summary { margin-bottom: .5rem; }
+    .advanced-conditions-copy { min-width: 0; }
+    .advanced-conditions-current { display: block; margin-top: .3rem; color: var(--muted); font-size: .72rem; line-height: 1.6; overflow-wrap: anywhere; }
+    .advanced-conditions[open] .advanced-conditions-current { display: none; }
+    .advanced-conditions > .kids-toggle { margin: 0 0 1rem; }
     .handoff-note { margin-top: .5rem; color: var(--muted); font-size: .8rem; }
 
     /* Paper, type and the binding of the itinerary. */
@@ -396,8 +400,6 @@
               <label class="choice"><input type="radio" name="mood" value="チル"><span data-en="Chill">チル</span></label>
             </div>
           </fieldset>
-          <details class="advanced-conditions" id="advanced-conditions">
-            <summary><span data-en="Set preferences (optional)">こだわり条件を設定する（任意）</span></summary>
           <fieldset>
             <legend data-en="Group size">人数</legend>
             <div class="choices">
@@ -406,8 +408,10 @@
               <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
               <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
             </div>
-            <label class="kids-toggle"><input type="checkbox" name="kids" id="kids" role="switch" value="1"><span class="kids-switch" aria-hidden="true"></span><span data-en="With kids">子供連れ</span></label>
           </fieldset>
+          <details class="advanced-conditions" id="advanced-conditions">
+            <summary><span class="advanced-conditions-copy"><span data-en="More settings (budget, walking pace, must-visit spots, etc.)">もっと細かく設定する（予算・歩く速さ・行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／速さふつう／余裕10分／予算気にしない／行きたい場所なし</small></span></summary>
+            <label class="kids-toggle"><input type="checkbox" name="kids" id="kids" role="switch" value="1"><span class="kids-switch" aria-hidden="true"></span><span data-en="With kids">子供連れ</span></label>
           <fieldset>
             <legend data-en="Pace">ペース</legend>
             <div class="choices choices--pace">
@@ -809,6 +813,23 @@
     let errorMessage = null;
     let shareMessage = null;
 
+    function updateAdvancedSummary() {
+      const data = new FormData(form);
+      const paceLabel = form.querySelector('input[name="pace"]:checked + span').textContent;
+      const speedLabel = form.querySelector('input[name="speed"]:checked + span').textContent;
+      const budgetLabel = element("budget").selectedOptions[0].textContent;
+      const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
+      const parts = [
+        data.get("kids") === "1" ? tr("子供連れ", "With kids") : tr("子供なし", "No kids"),
+        tr("ペース", "Pace: ") + paceLabel,
+        tr("速さ", "Walk: ") + speedLabel,
+        tr("余裕", "Reserve: ") + data.get("returnBuffer") + tr("分", " min"),
+        tr("予算", "Budget: ") + budgetLabel,
+        tr("行きたい場所", "Must-visit: ") + pinLabel
+      ];
+      element("advanced-conditions-current").textContent = tr("現在：", "Current: ") + parts.join(tr("／", " / "));
+    }
+
     function updateLanguage() {
       document.documentElement.lang = language;
       document.title = tr("タビサク｜神戸・三宮の旅のしおり", "Tabisaku | Kobe Itinerary Planner");
@@ -827,6 +848,7 @@
       for (const option of pinSelect.options) {
         if (option.value) option.textContent = spotLabel(spotByName.get(option.value));
       }
+      updateAdvancedSummary();
     }
 
     for (const spot of spots) {
@@ -970,6 +992,7 @@
       pinSelect.value = name;
       excluded.delete(name);
       activeConditions.requiredName = name;
+      updateAdvancedSummary();
     }
 
     function makeSpotAction(label, name, update, accessibleLabel) {
@@ -1448,6 +1471,7 @@
 
     form.addEventListener("change", event => {
       if (event.target.name === "persona") applyPersona(event.target.value);
+      updateAdvancedSummary();
     });
     form.addEventListener("submit", event => {
       event.preventDefault();
@@ -1494,8 +1518,9 @@
     updateLanguage();
     const linkedExclusions = applyLinkedConditions(params);
     const restored = new FormData(form);
-    const advancedDefaults = { people: "1", kids: null, pace: "標準", speed: "normal", returnBuffer: "10", budget: "none", requiredSpot: "" };
+    const advancedDefaults = { kids: null, pace: "標準", speed: "normal", returnBuffer: "10", budget: "none", requiredSpot: "" };
     element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
+    updateAdvancedSummary();
     const linkedPlanKeys = ["departure", "hours", "mood", "pace", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "spot", "exclude"];
     if (window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key))) {
       submitPlan(linkedExclusions);
@@ -1505,7 +1530,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-14";
+    const BUILD_ID = "20261210-15";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
