@@ -399,6 +399,14 @@
             </div>
           </fieldset>
           <fieldset>
+            <legend data-en="Walking pace">歩く速さ</legend>
+            <div class="choices choices--pace">
+              <label class="choice"><input type="radio" name="speed" value="fast"><span data-en="Fast">はやい</span></label>
+              <label class="choice"><input type="radio" name="speed" value="normal" checked><span data-en="Normal">ふつう</span></label>
+              <label class="choice"><input type="radio" name="speed" value="slow"><span data-en="Slow">ゆっくり</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
             <legend data-en="Time to spare at the station">駅に戻ってから残す時間</legend>
             <div class="choices choices--pace">
               <label class="choice"><input type="radio" name="returnBuffer" value="0"><span><span>0<span data-en=" min">分</span></span></span></label>
@@ -563,12 +571,15 @@
     const costBandUpper = [0, 500, 1000, 3000, 5000];
 
     const paces = ["ゆったり", "標準", "みっちり"];
+    const speedOptions = ["fast", "normal", "slow"];
 
-    function groupTravelMinutes(from, to, people, kids = false) {
+    function groupTravelMinutes(from, to, people, kids = false, speed = "normal") {
       const minutes = travelMinutes[from.zone][to.zone];
       const factor = people === 4 ? 12 : people === 3 ? 11 : 10;
       const groupMinutes = Math.ceil(minutes * factor / 10);
-      return kids ? Math.ceil(groupMinutes * 11 / 10) : groupMinutes;
+      const adjustedMinutes = kids ? Math.ceil(groupMinutes * 11 / 10) : groupMinutes;
+      const speedFactor = speed === "fast" ? 85 : speed === "slow" ? 130 : 100;
+      return Math.ceil(adjustedMinutes * speedFactor / 100);
     }
 
     function groupVisitMinutes(spot, people) {
@@ -607,7 +618,7 @@
       return { total, included, omitted };
     }
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false, budget = "none", originStation = station) {
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false, budget = "none", originStation = station, speed = "normal") {
       const returnLimit = limit - returnBuffer;
       const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const planningLimit = Math.min(returnLimit, paceLimit);
@@ -622,7 +633,7 @@
       }
 
       function requiredVisit(from, after) {
-        const travel = groupTravelMinutes(from, requiredSpot, people, kids);
+        const travel = groupTravelMinutes(from, requiredSpot, people, kids, speed);
         const stay = groupVisitMinutes(requiredSpot, people);
         const arrival = start + after + travel;
         const visitStart = Math.max(arrival, requiredSpot.open ?? arrival);
@@ -631,7 +642,7 @@
         if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + stay > requiredSpot.close)) {
           return { issue: "営業時間内に到着・滞在できません" };
         }
-        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, originStation, people, kids);
+        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, originStation, people, kids, speed);
         if (returnBuffer > 0 && returnElapsed > returnLimit) {
           return { issue: "駅に戻ってから" + returnBuffer + "分残すための帰着締切（" +
             (start + returnLimit >= 1440 ? "翌日" : "") + clockParts(start + returnLimit).time + "）に間に合いません" };
@@ -654,10 +665,10 @@
       while (remaining.size) {
         let best = null;
         for (const spot of remaining) {
-          const travel = groupTravelMinutes(current, spot, people, kids);
+          const travel = groupTravelMinutes(current, spot, people, kids, speed);
           const stay = groupVisitMinutes(spot, people);
           const cost = travel + stay;
-          const returnTime = groupTravelMinutes(spot, originStation, people, kids);
+          const returnTime = groupTravelMinutes(spot, originStation, people, kids, speed);
           if (elapsed + cost + returnTime > planningLimit) continue;
 
           const arrival = start + elapsed + travel;
@@ -692,7 +703,7 @@
       if (current !== originStation) {
         legs.push({
           type: "travel", from: current, to: originStation,
-          minutes: groupTravelMinutes(current, originStation, people, kids)
+          minutes: groupTravelMinutes(current, originStation, people, kids, speed)
         });
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
@@ -778,12 +789,12 @@
     }
 
     const personaPresets = new Map([
-      ["none", null],
-      ["business", { people: 1, mood: "定番", pace: "標準" }],
-      ["couple", { people: 2, mood: "景色", pace: "ゆったり" }],
-      ["family", { people: 4, mood: "定番", pace: "ゆったり" }],
-      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1" }],
-      ["friends", { people: 2, mood: "食", pace: "標準", budget: "none" }]
+      ["none", { speed: "normal" }],
+      ["business", { people: 1, mood: "定番", pace: "標準", speed: "fast" }],
+      ["couple", { people: 2, mood: "景色", pace: "ゆったり", speed: "normal" }],
+      ["family", { people: 4, mood: "定番", pace: "ゆったり", speed: "slow" }],
+      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1", speed: "fast" }],
+      ["friends", { people: 2, mood: "食", pace: "標準", budget: "none", speed: "normal" }]
     ]);
 
     function applyPersona(persona) {
@@ -801,9 +812,9 @@
 
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, speed } = conditions;
       url.search = new URLSearchParams({
-        departure: clockParts(start).time, hours, mood, pace, returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
+        departure: clockParts(start).time, hours, mood, pace, speed: speedOptions.includes(speed) ? speed : "normal", returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
       }).toString();
       if (requiredName) url.searchParams.set("spot", requiredName);
       for (const name of exclusions) url.searchParams.append("exclude", name);
@@ -819,7 +830,7 @@
       if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
         element("departure").value = departure;
       }
-      const choices = { hours: hourOptions, mood: moods, pace: paces, returnBuffer: bufferOptions, people: peopleOptions, budget: budgetOptions, station: stationOptions };
+      const choices = { hours: hourOptions, mood: moods, pace: paces, speed: speedOptions, returnBuffer: bufferOptions, people: peopleOptions, budget: budgetOptions, station: stationOptions };
       for (const [name, values] of Object.entries(choices)) {
         const value = params.get(name);
         if (values.some(option => String(option) === value)) {
@@ -937,6 +948,7 @@
       const hours = Number(data.get("hours"));
       const mood = data.get("mood");
       const pace = data.get("pace");
+      const speed = speedOptions.includes(data.get("speed")) ? data.get("speed") : "normal";
       const returnBuffer = Number(data.get("returnBuffer") ?? NaN);
       const people = Number(data.get("people") ?? NaN);
       const kids = data.get("kids") === "1";
@@ -954,7 +966,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId };
+      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId, speed };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -997,12 +1009,12 @@
       return tr(origin.name + " 発着", "Round trip: " + origin.nameEn);
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal" }) {
       const station = resolveStation(stationId);
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, speed);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, speed) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
@@ -1083,7 +1095,7 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal" }, primaryLegs, removed) {
       const station = resolveStation(stationId);
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
@@ -1092,7 +1104,7 @@
         if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
       }
       if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, speed);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
@@ -1419,7 +1431,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261210-10";
+    const BUILD_ID = "20261210-11";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
