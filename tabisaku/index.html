@@ -648,7 +648,7 @@
     const bufferOptions = [0, 10, 20];
     const peopleOptions = [1, 2, 3, 4];
     const budgetOptions = ["none", "0", "1", "2", "3", "4"];
-    const costBandUpper = [0, 500, 1000, 3000, 5000];
+    const costBandUpper = [0, 500, 1000, 2000, 4000, 6000];
 
     const paces = ["ゆったり", "標準", "みっちり"];
     const speedOptions = ["fast", "normal", "slow"];
@@ -1097,17 +1097,14 @@
       return name + " does not fit the free time and pace.";
     }
 
-    function admissionEstimate(legs) {
-      const { total, included, omitted } = admissionUpperBound(legs);
-      if (omitted && !included) {
-        return tr("入場料の目安：概算不可（" + omitted + "件の料金が未設定・上限なし）",
-          "Admission estimate: unavailable (" + omitted + " stops with unknown or uncapped fees).");
-      }
-      const yen = total.toLocaleString("ja-JP");
-      return omitted
-        ? tr("入場料の目安：1人あたり最大" + yen + "円（概算対象のみ・" + omitted + "件別途）",
-          "Admission estimate: up to ¥" + yen + " per person (known fees only; " + omitted + " stops excluded)")
-        : tr("入場料の目安：1人あたり最大" + yen + "円", "Admission estimate: up to ¥" + yen + " per person");
+    function admissionEstimate(legs, people = 1) {
+      const { total, omitted } = admissionUpperBound(legs);
+      const yen = (total * people).toLocaleString("ja-JP");
+      const label = total === 0
+        ? tr("入場料などの目安：無料", "Estimated cost: free")
+        : tr("入場料などの目安：約" + yen + "円（" + people + "人分）",
+          "Estimated cost: approx. ¥" + yen + (people === 1 ? " per person" : " for " + people + " people"));
+      return label + (omitted ? tr("（一部未確認）", " (some costs unconfirmed)") : "");
     }
 
     function stationRoundTripLabel(origin, destination = origin) {
@@ -1183,7 +1180,7 @@
       setClock(element("finish"), at);
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
-      element("admission-estimate").textContent = admissionEstimate(legs);
+      element("admission-estimate").textContent = admissionEstimate(legs, people);
       primaryLegs = legs;
       timeline.replaceChildren(...rows);
       timeline.hidden = legs.length === 0;
@@ -1248,7 +1245,7 @@
       summary.hidden = !plan;
       const estimate = element("alternative-admission-estimate");
       estimate.hidden = !plan;
-      estimate.textContent = plan ? admissionEstimate(plan.legs) : "";
+      estimate.textContent = plan ? admissionEstimate(plan.legs, activeConditions.people) : "";
       list.hidden = !plan;
       notice.hidden = !!plan;
       notice.textContent = activeConditions.kids && activeConditions.start >= 19 * 60
@@ -1410,7 +1407,7 @@
         const end = textBlock(value, x, summaryTop + 58, column - 14, "39px " + numberFont, 49);
         summaryEnd = Math.max(summaryEnd, end);
       });
-      summaryEnd = textBlock(admissionEstimate(primaryLegs), summaryX, summaryEnd + 15,
+      summaryEnd = textBlock(admissionEstimate(primaryLegs, people), summaryX, summaryEnd + 15,
         summaryRight - summaryX, small, 37, muted);
       rule(cardLeft, summaryEnd + 20, cardRight, summaryEnd + 20, line);
       y = summaryEnd + 55;
@@ -1556,7 +1553,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261211-6";
+    const BUILD_ID = "20261211-7";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
