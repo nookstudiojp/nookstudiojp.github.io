@@ -351,7 +351,7 @@
     <main>
       <div class="hero">
         <h1><span data-en="Time to spare?">空き時間で、</span><br><span data-en="Explore Kobe.">神戸をめぐる。</span></h1>
-        <p data-en="Pick your time and mood for a round trip from your chosen station.">空き時間と気分を選ぶと、選んだ駅から出発して戻るまでの旅のしおりができます。</p>
+        <p data-en="Pick your time and mood for a trip between your chosen stations.">空き時間と気分を選ぶと、選んだ出発駅から帰着駅までの旅のしおりができます。</p>
       </div>
       <div class="layout">
         <form id="planner" class="panel controls" aria-labelledby="form-title">
@@ -371,8 +371,15 @@
             </div>
           </fieldset>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
-          <label class="required-spot" for="station"><span data-en="Station">出発・帰着駅</span>
+          <label class="required-spot" for="station"><span data-en="Start station">出発駅</span>
             <select id="station" name="station">
+              <option value="sannomiya" selected data-en="Sannomiya Station">三宮駅</option>
+              <option value="motomachi" data-en="Motomachi Station">元町駅</option>
+              <option value="kobe" data-en="Kobe Station">神戸駅</option>
+            </select>
+          </label>
+          <label class="required-spot" for="returnStation"><span data-en="Return station">帰着駅</span>
+            <select id="returnStation" name="returnStation">
               <option value="sannomiya" selected data-en="Sannomiya Station">三宮駅</option>
               <option value="motomachi" data-en="Motomachi Station">元町駅</option>
               <option value="kobe" data-en="Kobe Station">神戸駅</option>
@@ -691,7 +698,7 @@
       return { total, included, omitted };
     }
 
-    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false, budget = "none", originStation = station, speed = "normal") {
+    function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false, budget = "none", originStation = station, speed = "normal", returnStation = originStation) {
       const returnLimit = limit - returnBuffer;
       const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
       const planningLimit = Math.min(returnLimit, paceLimit);
@@ -715,7 +722,7 @@
         if (requiredSpot.open !== null && (visitStart >= 1440 || visitStart + stay > requiredSpot.close)) {
           return { issue: "営業時間内に到着・滞在できません" };
         }
-        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, originStation, people, kids, speed);
+        const returnElapsed = after + cost + groupTravelMinutes(requiredSpot, returnStation, people, kids, speed);
         if (returnBuffer > 0 && returnElapsed > returnLimit) {
           return { issue: "駅に戻ってから" + returnBuffer + "分残すための帰着締切（" +
             (start + returnLimit >= 1440 ? "翌日" : "") + clockParts(start + returnLimit).time + "）に間に合いません" };
@@ -741,7 +748,7 @@
           const travel = groupTravelMinutes(current, spot, people, kids, speed);
           const stay = groupVisitMinutes(spot, people);
           const cost = travel + stay;
-          const returnTime = groupTravelMinutes(spot, originStation, people, kids, speed);
+          const returnTime = groupTravelMinutes(spot, returnStation, people, kids, speed);
           if (elapsed + cost + returnTime > planningLimit) continue;
 
           const arrival = start + elapsed + travel;
@@ -773,10 +780,10 @@
         remaining.delete(current);
       }
 
-      if (current !== originStation) {
+      if (current !== returnStation) {
         legs.push({
-          type: "travel", from: current, to: originStation,
-          minutes: groupTravelMinutes(current, originStation, people, kids, speed)
+          type: "travel", from: current, to: returnStation,
+          minutes: groupTravelMinutes(current, returnStation, people, kids, speed)
         });
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
@@ -903,10 +910,13 @@
 
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, speed } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, speed, returnStationId = stationId } = conditions;
       url.search = new URLSearchParams({
         departure: clockParts(start).time, hours, mood, pace, speed: speedOptions.includes(speed) ? speed : "normal", returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
       }).toString();
+      if (stationOptions.includes(returnStationId) && returnStationId !== url.searchParams.get("station")) {
+        url.searchParams.set("returnStation", returnStationId);
+      }
       if (requiredName) url.searchParams.set("spot", requiredName);
       for (const name of exclusions) url.searchParams.append("exclude", name);
       url.hash = "result";
@@ -928,6 +938,8 @@
           form.elements.namedItem(name).value = value;
         }
       }
+      const linkedReturn = params.get("returnStation");
+      element("returnStation").value = stationOptions.includes(linkedReturn) ? linkedReturn : element("station").value;
       const linkedSpot = readLinkedSpot(params);
       if (linkedSpot) {
         pinSelect.value = linkedSpot;
@@ -1046,6 +1058,7 @@
       const kids = data.get("kids") === "1";
       const budget = budgetOptions.includes(data.get("budget")) ? data.get("budget") : "none";
       const stationId = stationOptions.includes(data.get("station")) ? data.get("station") : "sannomiya";
+      const returnStationId = stationOptions.includes(data.get("returnStation")) ? data.get("returnStation") : stationId;
       const [hour, minute] = String(data.get("departure")).split(":").map(Number);
       const start = hour * 60 + minute;
       if (!hourOptions.includes(hours) || !moods.includes(mood) || !paces.includes(pace) || !bufferOptions.includes(returnBuffer) || !peopleOptions.includes(people) ||
@@ -1058,7 +1071,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId, speed };
+      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId, speed, returnStationId };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -1097,16 +1110,19 @@
         : tr("入場料の目安：1人あたり最大" + yen + "円", "Admission estimate: up to ¥" + yen + " per person");
     }
 
-    function stationRoundTripLabel(origin) {
-      return tr(origin.name + " 発着", "Round trip: " + origin.nameEn);
+    function stationRoundTripLabel(origin, destination = origin) {
+      return origin === destination
+        ? tr(origin.name + " 発着", "Round trip: " + origin.nameEn)
+        : tr(origin.name + " 発 → " + destination.name + " 着", origin.nameEn + " → " + destination.nameEn);
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal" }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal", returnStationId = stationId }) {
       const station = resolveStation(stationId);
+      const returnStation = resolveStation(returnStationId);
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, speed);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, speed) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, speed, returnStation);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, speed, returnStation) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
@@ -1114,10 +1130,10 @@
         : requiredSpot ? tr("ここは行く：", "Pinned: ") + spotLabel(requiredSpot) : "";
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
-      if (!Number.isInteger(total) || total > limit - returnBuffer || total < 0 || (legs.length > 0 && lastLeg.to !== station)) {
+      if (!Number.isInteger(total) || total > limit - returnBuffer || total < 0 || (legs.length > 0 && lastLeg.to !== returnStation)) {
         result.hidden = true;
         error.hidden = false;
-        errorMessage = ["空き時間内で" + station.name + "に戻れるプランを作れませんでした。", "No plan fits the return time."];
+        errorMessage = ["空き時間内で" + returnStation.name + "に戻れるプランを作れませんでした。", "No plan fits the return time."];
         error.textContent = tr(...errorMessage);
         return;
       }
@@ -1154,7 +1170,7 @@
         }
         at += leg.minutes;
       }
-      rows.push(makeStep("station", at, spotLabel(station), tr("到着", "Arrive"), 0));
+      rows.push(makeStep("station", at, spotLabel(returnStation), tr("到着", "Arrive"), 0));
 
       error.hidden = true;
       element("conditions").textContent = tr(mood + " ・ ", categoriesEn[mood] + " · ");
@@ -1163,7 +1179,7 @@
       hoursLabel.textContent = hours;
       element("conditions").append(hoursLabel, tr("時間 ・ ", " h · "), peopleLabel(people));
       if (kids) element("conditions").append(tr(" ・ 子供連れ", " · With kids"));
-      element("conditions").append(tr(" ・ ", " · "), stationRoundTripLabel(station));
+      element("conditions").append(tr(" ・ ", " · "), stationRoundTripLabel(station, returnStation));
       setClock(element("finish"), at);
       setMinutes(element("total"), total);
       setMinutes(element("spare"), limit - total);
@@ -1188,8 +1204,9 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal" }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal", returnStationId = stationId }, primaryLegs, removed) {
       const station = resolveStation(stationId);
+      const returnStation = resolveStation(returnStationId);
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
       const unavailable = new Set(removed);
@@ -1197,7 +1214,7 @@
         if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
       }
       if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, speed);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, speed, returnStation);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
@@ -1205,7 +1222,7 @@
       if (!visits.some(leg => !primaryNames.has(leg.spot.name))) return null;
       if (requiredSpot && !visits.some(leg => leg.spot === requiredSpot)) return null;
       if (!Number.isInteger(plan.total) || plan.total < 0 || plan.total > limit - returnBuffer ||
-          plan.legs.at(-1)?.to !== station) return null;
+          plan.legs.at(-1)?.to !== returnStation) return null;
       return plan;
     }
 
@@ -1220,7 +1237,8 @@
 
     function renderAlternative() {
       const station = resolveStation(activeConditions.stationId);
-      element("alternative-station").textContent = stationRoundTripLabel(station);
+      const returnStation = resolveStation(activeConditions.returnStationId ?? activeConditions.stationId);
+      element("alternative-station").textContent = stationRoundTripLabel(station, returnStation);
       const plan = buildAlternativePlan(activeConditions, primaryLegs, excluded);
       const summary = element("alternative-summary");
       const list = element("alternative-timeline");
@@ -1264,7 +1282,7 @@
         rows.push(row);
         at += leg.minutes;
       }
-      rows.push(makeStep("station", at, spotLabel(station), tr("到着", "Arrive"), 0));
+      rows.push(makeStep("station", at, spotLabel(returnStation), tr("到着", "Arrive"), 0));
       setClock(element("alternative-finish"), at);
       setMinutes(element("alternative-total"), plan.total);
       setMinutes(element("alternative-spare"), activeConditions.hours * 60 - plan.total);
@@ -1366,13 +1384,13 @@
         ctx.restore();
       });
 
-      const { hours, mood, pace, start, returnBuffer, people, kids, stationId } = activeConditions;
+      const { hours, mood, pace, start, returnBuffer, people, kids, stationId, returnStationId = stationId } = activeConditions;
       const paceEn = { "ゆったり": "Easy", "標準": "Normal", "みっちり": "Packed" };
       const startTime = clockParts(start).time;
       const conditions = tr(
         `${startTime} 出発 ・ ${hours}時間 ・ ${mood} ・ ${pace} ・ ${peopleLabel(people)} ・ 駅で${returnBuffer}分残す`,
         `Start ${startTime} · ${hours} h · ${categoriesEn[mood]} · ${paceEn[pace]} · ${peopleLabel(people)} · ${returnBuffer} min at station`);
-      let y = textBlock(stationRoundTripLabel(resolveStation(stationId)) + tr(" ・ ", " · ") + conditions + (kids ? tr(" ・ 子供連れ", " · With kids") : ""), summaryX, 182, summaryRight - summaryX, small, 37, muted);
+      let y = textBlock(stationRoundTripLabel(resolveStation(stationId), resolveStation(returnStationId)) + tr(" ・ ", " · ") + conditions + (kids ? tr(" ・ 子供連れ", " · With kids") : ""), summaryX, 182, summaryRight - summaryX, small, 37, muted);
       if (!pinNotice.hidden) {
         y = textBlock(pinNotice.textContent, summaryX, y + 8, summaryRight - summaryX, small, 37, muted);
       }
@@ -1529,7 +1547,7 @@
     const advancedDefaults = { kids: null, pace: "標準", speed: "normal", returnBuffer: "10", budget: "none", requiredSpot: "" };
     element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
     updateAdvancedSummary();
-    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "spot", "exclude"];
+    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "spot", "exclude"];
     if (window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key))) {
       submitPlan(linkedExclusions);
     }
@@ -1538,7 +1556,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261211-4";
+    const BUILD_ID = "20261211-5";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
