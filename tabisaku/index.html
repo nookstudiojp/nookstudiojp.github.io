@@ -93,6 +93,7 @@
       font-size: .85rem;
       white-space: nowrap;
     }
+    .choice input[name="speed"] + span { white-space: normal; overflow-wrap: anywhere; height: 100%; line-height: 1.35; }
     .choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
     .choice:hover input:not(:checked) + span { background: var(--wash); }
@@ -399,6 +400,7 @@
               <label class="choice"><input type="radio" name="mood" value="のんびり"><span data-en="Relax">のんびり</span></label>
               <label class="choice"><input type="radio" name="mood" value="チル"><span data-en="Chill">チル</span></label>
             </div>
+            <p class="note" data-en="Relax = parks and gardens at an easy pace / Chill = stay put, like a sauna">のんびり＝公園や庭園をゆったり回る／チル＝サウナなど、動かずに過ごす</p>
           </fieldset>
           <fieldset>
             <legend data-en="Group size">人数</legend>
@@ -423,9 +425,9 @@
           <fieldset>
             <legend data-en="Walking pace">歩く速さ</legend>
             <div class="choices choices--pace">
-              <label class="choice"><input type="radio" name="speed" value="fast"><span data-en="Fast">はやい</span></label>
+              <label class="choice"><input type="radio" name="speed" value="fast"><span data-en="Fast (younger)">はやい（若い方向け）</span></label>
               <label class="choice"><input type="radio" name="speed" value="normal" checked><span data-en="Normal">ふつう</span></label>
-              <label class="choice"><input type="radio" name="speed" value="slow"><span data-en="Slow">ゆっくり</span></label>
+              <label class="choice"><input type="radio" name="speed" value="slow"><span data-en="Slow (older)">ゆっくり（年配の方向け）</span></label>
             </div>
           </fieldset>
           <fieldset>
@@ -1530,7 +1532,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261211-1";
+    const BUILD_ID = "20261211-2";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
