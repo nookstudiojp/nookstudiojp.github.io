@@ -76,7 +76,9 @@
       color: #675F53;
     }
     .area dd { font-size: .83rem; color: var(--muted); }
-    .start-field { margin-block: 1rem; }
+    .start-field { margin-block: 1rem; flex-wrap: wrap; }
+    .departure-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .departure-controls .spot-action { min-height: 44px; }
     input[type="time"] { background: transparent; border: 1px solid var(--line); border-radius: 0; padding: .35rem .45rem; min-height: 2.5rem; }
     fieldset { margin: 0 0 1rem; padding: 0; min-width: 0; border: 0; }
     legend { padding: 0; margin-bottom: .45rem; }
@@ -387,7 +389,10 @@
           </label>
           <div class="start-field">
             <label for="departure" data-en="Start time">出発時刻</label>
-            <input id="departure" name="departure" type="time" value="10:00" required>
+            <div class="departure-controls">
+              <input id="departure" name="departure" type="time" value="10:00" required>
+              <button class="spot-action" id="departure-now" type="button" data-en="Now">現在時刻</button>
+            </div>
           </div>
           <fieldset>
             <legend data-en="Free time">空き時間</legend>
@@ -1492,6 +1497,17 @@
       }
     });
 
+    function roundDepartureTime(hours, minutes) {
+      return Math.min(23 * 60 + 55, Math.ceil((hours * 60 + minutes) / 5) * 5);
+    }
+
+    element("departure-now").addEventListener("click", () => {
+      const now = new Date();
+      const departure = element("departure");
+      departure.value = clockParts(roundDepartureTime(now.getHours(), now.getMinutes())).time;
+      departure.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
     form.addEventListener("change", event => {
       if (event.target.name === "persona") applyPersona(event.target.value);
       updateAdvancedSummary();
@@ -1553,7 +1569,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261211-8";
+    const BUILD_ID = "20261211-9";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
