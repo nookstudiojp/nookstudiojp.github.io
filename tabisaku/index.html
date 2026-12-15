@@ -95,7 +95,7 @@
       font-size: .85rem;
       white-space: nowrap;
     }
-    .style-group, .extended-hours { margin-top: .75rem; }
+    .extended-hours { margin-top: .75rem; }
     .choices--hours { grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr)); }
     .choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -338,7 +338,8 @@
       .photo-background img { animation: none; }
     }
 
-    .setup-reopen { display: block; margin: .25rem 0 .9rem; text-align: start; }
+    .setup-summary { margin: .4rem 0; color: var(--muted); font-size: .85rem; }
+    .setup-reopen { display: block; max-width: 100%; min-height: 44px; margin: .4rem 0 .9rem; text-align: start; }
     .setup-dialog {
       width: min(29rem, calc(100% - 2rem));
       max-height: calc(100% - 2rem);
@@ -385,38 +386,21 @@
             <span class="section-label" aria-hidden="true" data-en="SETUP">条件</span>
             <h2 class="panel-title" id="form-title" data-en="Trip setup">旅の条件</h2>
           </div>
-          <button class="spot-action setup-reopen" id="setup-reopen" type="button" aria-haspopup="dialog" data-en="Change style, group size and age">スタイル・人数・年代を選び直す</button>
-          <fieldset>
-            <legend data-en="Style">スタイル</legend>
-            <div class="choices choices--pace">
-              <label class="choice"><input type="radio" name="persona" value="none" checked><span data-en="No preset">指定なし</span></label>
-              <label class="choice"><input type="radio" name="persona" value="business"><span data-en="Business trip">出張</span></label>
-              <label class="choice"><input type="radio" name="persona" value="couple"><span data-en="Couple">カップル</span></label>
-              <label class="choice"><input type="radio" name="persona" value="family"><span data-en="Family">家族</span></label>
-              <label class="choice"><input type="radio" name="persona" value="student"><span data-en="Student">学生</span></label>
-              <label class="choice"><input type="radio" name="persona" value="friends"><span data-en="Friends">友達</span></label>
-            </div>
-            <fieldset class="style-group">
-              <legend data-en="Group size">人数</legend>
-              <div class="choices">
-                <label class="choice"><input type="radio" name="people" value="1" checked><span data-en="1 person">1人</span></label>
-                <label class="choice"><input type="radio" name="people" value="2"><span data-en="2 people">2人</span></label>
-                <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
-                <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
-              </div>
-            </fieldset>
-            <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
-              <select id="budget" name="budget" aria-describedby="budget-note">
-                <option value="none" selected data-en="No limit">気にしない</option>
-                <option value="0" data-en="Free only">無料のみ</option>
-                <option value="1" data-en="Up to ¥500">〜500円まで</option>
-                <option value="2" data-en="Up to ¥1,000">〜1,000円まで</option>
-                <option value="3" data-en="Up to ¥3,000">〜3,000円まで</option>
-                <option value="4" data-en="Up to ¥5,000">〜5,000円まで</option>
-              </select>
-              <span id="budget-note" data-en="Admission per stop (regular rates). Unknown fees remain eligible; special rates, food and transport are extra.">1か所ごとの通常入場料の目安。料金未設定も候補に残ります。特別料金・飲食・交通費は別です。</span>
-            </label>
-          </fieldset>
+          <p class="setup-summary" id="setup-summary">現在：指定なし／1人／30代</p>
+          <button class="alternative-button setup-reopen" id="setup-reopen" type="button" aria-haspopup="dialog" data-en="Change style, group size and age">スタイル・人数・年代を選び直す</button>
+          <input type="hidden" name="persona" value="none">
+          <input type="hidden" name="people" value="1">
+          <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
+            <select id="budget" name="budget" aria-describedby="budget-note">
+              <option value="none" selected data-en="No limit">気にしない</option>
+              <option value="0" data-en="Free only">無料のみ</option>
+              <option value="1" data-en="Up to ¥500">〜500円まで</option>
+              <option value="2" data-en="Up to ¥1,000">〜1,000円まで</option>
+              <option value="3" data-en="Up to ¥3,000">〜3,000円まで</option>
+              <option value="4" data-en="Up to ¥5,000">〜5,000円まで</option>
+            </select>
+            <span id="budget-note" data-en="Admission per stop (regular rates). Unknown fees remain eligible; special rates, food and transport are extra.">1か所ごとの通常入場料の目安。料金未設定も候補に残ります。特別料金・飲食・交通費は別です。</span>
+          </label>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
           <label class="required-spot" for="station"><span data-en="Start station">出発駅</span>
             <select id="station" name="station">
@@ -931,10 +915,22 @@
     let errorMessage = null;
     let shareMessage = null;
 
+    const setupStyleLabels = new Map([
+      ["none", ["指定なし", "No preset"]],
+      ["business", ["出張", "Business trip"]],
+      ["couple", ["カップル", "Couple"]],
+      ["family", ["家族", "Family"]],
+      ["student", ["学生", "Student"]],
+      ["friends", ["友達", "Friends"]]
+    ]);
+
     function updateAdvancedSummary() {
       const data = new FormData(form);
       const paceLabel = form.querySelector('input[name="pace"]:checked + span').textContent;
       const age = element("age").value;
+      const styleLabel = setupStyleLabels.get(data.get("persona")) ?? setupStyleLabels.get("none");
+      const setupParts = [tr(...styleLabel), peopleLabel(Number(data.get("people"))), ageLabel(age, "")];
+      element("setup-summary").textContent = tr("現在：", "Current: ") + setupParts.join(tr("／", " / "));
       const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
       const parts = [
         data.get("kids") === "1" ? tr("子供連れ", "With kids") : tr("子供なし", "No kids"),
@@ -1017,8 +1013,8 @@
         whole + " h" + (minutes ? " " + minutes + " min" : ""));
     }
 
-    function ageLabel(age) {
-      return tr("年齢 " + age + "代", "Age: " + (age === "10" ? "Teens" : age + "s"));
+    function ageLabel(age, japanesePrefix = "年齢 ") {
+      return tr(japanesePrefix + age + "代", "Age: " + (age === "10" ? "Teens" : age + "s"));
     }
 
     function updateExtendedHours() {
@@ -1633,7 +1629,6 @@
     });
 
     form.addEventListener("change", event => {
-      if (event.target.name === "persona") applyPersona(event.target.value);
       if (event.target.name === "hours") updateExtendedHours();
       updateAdvancedSummary();
     });
@@ -1794,7 +1789,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261215-3";
+    const BUILD_ID = "20261215-4";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
