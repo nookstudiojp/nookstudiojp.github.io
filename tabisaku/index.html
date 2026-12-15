@@ -59,9 +59,9 @@
       align-items: end;
       justify-content: space-between;
       gap: 1.5rem;
-      padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(1.8rem, 4vw, 3rem);
+      padding-block: clamp(.65rem, 2vw, 1.35rem) clamp(.65rem, 1.8vw, 1.2rem);
     }
-    h1 { font-size: clamp(1.95rem, 5.3vw, 4.2rem); font-weight: 350; line-height: 1.22; letter-spacing: .025em; }
+    h1 { font-size: clamp(1.65rem, 4.6vw, 3.5rem); font-weight: 350; line-height: 1.22; letter-spacing: .025em; }
     .hero p { max-width: 20rem; color: var(--ink); font-size: 1rem; }
     .layout { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.8fr); gap: 1.75rem; align-items: start; }
     .panel { min-width: 0; }
@@ -95,7 +95,8 @@
       font-size: .85rem;
       white-space: nowrap;
     }
-    .choice input[name="speed"] + span { white-space: normal; overflow-wrap: anywhere; height: 100%; line-height: 1.35; }
+    .style-group, .extended-hours { margin-top: .75rem; }
+    .choices--hours { grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr)); }
     .choice input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
     .choice:hover input:not(:checked) + span { background: var(--wash); }
@@ -215,7 +216,7 @@
     .wordmark, h1, .panel-title { font-family: var(--mincho); }
     .wordmark { font-size: 1.14rem; }
     h1 { font-weight: 600; line-height: 1.28; }
-    .hero { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; position: relative; isolation: isolate; }
+    .hero { border-bottom: 1px solid var(--line); margin-bottom: .75rem; position: relative; isolation: isolate; }
     .hero::before {
       content: "";
       position: absolute;
@@ -371,6 +372,26 @@
               <label class="choice"><input type="radio" name="persona" value="student"><span data-en="Student">学生</span></label>
               <label class="choice"><input type="radio" name="persona" value="friends"><span data-en="Friends">友達</span></label>
             </div>
+            <fieldset class="style-group">
+              <legend data-en="Group size">人数</legend>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="people" value="1" checked><span data-en="1 person">1人</span></label>
+                <label class="choice"><input type="radio" name="people" value="2"><span data-en="2 people">2人</span></label>
+                <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
+                <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
+              </div>
+            </fieldset>
+            <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
+              <select id="budget" name="budget" aria-describedby="budget-note">
+                <option value="none" selected data-en="No limit">気にしない</option>
+                <option value="0" data-en="Free only">無料のみ</option>
+                <option value="1" data-en="Up to ¥500">〜500円まで</option>
+                <option value="2" data-en="Up to ¥1,000">〜1,000円まで</option>
+                <option value="3" data-en="Up to ¥3,000">〜3,000円まで</option>
+                <option value="4" data-en="Up to ¥5,000">〜5,000円まで</option>
+              </select>
+              <span id="budget-note" data-en="Admission per stop (regular rates). Unknown fees remain eligible; special rates, food and transport are extra.">1か所ごとの通常入場料の目安。料金未設定も候補に残ります。特別料金・飲食・交通費は別です。</span>
+            </label>
           </fieldset>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
           <label class="required-spot" for="station"><span data-en="Start station">出発駅</span>
@@ -396,11 +417,33 @@
           </div>
           <fieldset>
             <legend data-en="Free time">空き時間</legend>
-            <div class="choices">
+            <div class="choices choices--hours">
+              <label class="choice"><input type="radio" name="hours" value="1"><span><span><b class="numbers">1</b><span data-en=" h">時間</span></span></span></label>
               <label class="choice"><input type="radio" name="hours" value="2" checked><span><span><b class="numbers">2</b><span data-en=" h">時間</span></span></span></label>
               <label class="choice"><input type="radio" name="hours" value="3"><span><span><b class="numbers">3</b><span data-en=" h">時間</span></span></span></label>
               <label class="choice"><input type="radio" name="hours" value="4"><span><span><b class="numbers">4</b><span data-en=" h">時間</span></span></span></label>
-              <label class="choice"><input type="radio" name="hours" value="5"><span><span><b class="numbers">5</b><span data-en=" h">時間</span></span></span></label>
+              <label class="choice"><input type="radio" name="hours" value="more"><span data-en="More">それ以上</span></label>
+            </div>
+            <div id="extended-hours-field" class="extended-hours" hidden>
+              <label class="required-spot" for="extendedHours"><span data-en="Choose duration">時間を選ぶ</span>
+                <select id="extendedHours" name="extendedHours" disabled>
+                <option value="5" selected data-en="5 h">5時間00分</option>
+                <option value="5.5" data-en="5 h 30 min">5時間30分</option>
+                <option value="6" data-en="6 h">6時間00分</option>
+                <option value="6.5" data-en="6 h 30 min">6時間30分</option>
+                <option value="7" data-en="7 h">7時間00分</option>
+                <option value="7.5" data-en="7 h 30 min">7時間30分</option>
+                <option value="8" data-en="8 h">8時間00分</option>
+                <option value="8.5" data-en="8 h 30 min">8時間30分</option>
+                <option value="9" data-en="9 h">9時間00分</option>
+                <option value="9.5" data-en="9 h 30 min">9時間30分</option>
+                <option value="10" data-en="10 h">10時間00分</option>
+                <option value="10.5" data-en="10 h 30 min">10時間30分</option>
+                <option value="11" data-en="11 h">11時間00分</option>
+                <option value="11.5" data-en="11 h 30 min">11時間30分</option>
+                <option value="12" data-en="12 h">12時間00分</option>
+                </select>
+              </label>
             </div>
           </fieldset>
           <fieldset>
@@ -414,17 +457,8 @@
             </div>
             <p class="note" data-en="Relax = parks and gardens at an easy pace / Chill = stay put, like a sauna">のんびり＝公園や庭園をゆったり回る／チル＝サウナなど、動かずに過ごす</p>
           </fieldset>
-          <fieldset>
-            <legend data-en="Group size">人数</legend>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="people" value="1" checked><span data-en="1 person">1人</span></label>
-              <label class="choice"><input type="radio" name="people" value="2"><span data-en="2 people">2人</span></label>
-              <label class="choice"><input type="radio" name="people" value="3"><span data-en="3 people">3人</span></label>
-              <label class="choice"><input type="radio" name="people" value="4"><span data-en="4+ people">4人以上</span></label>
-            </div>
-          </fieldset>
           <details class="advanced-conditions" id="advanced-conditions">
-            <summary><span class="advanced-conditions-copy"><span data-en="More settings (budget, walking pace, must-visit spots, etc.)">もっと細かく設定する（予算・歩く速さ・行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／速さふつう／余裕10分／予算気にしない／行きたい場所なし</small></span></summary>
+            <summary><span class="advanced-conditions-copy"><span data-en="More settings (age, must-visit spots, etc.)">もっと細かく設定する（年齢・行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／年齢 30代／余裕10分／行きたい場所なし</small></span></summary>
             <label class="kids-toggle"><input type="checkbox" name="kids" id="kids" role="switch" value="1"><span class="kids-switch" aria-hidden="true"></span><span data-en="With kids">子供連れ</span></label>
           <fieldset>
             <legend data-en="Pace">ペース</legend>
@@ -434,14 +468,17 @@
               <label class="choice"><input type="radio" name="pace" value="みっちり"><span data-en="Packed">みっちり</span></label>
             </div>
           </fieldset>
-          <fieldset>
-            <legend data-en="Walking pace">歩く速さ</legend>
-            <div class="choices choices--pace">
-              <label class="choice"><input type="radio" name="speed" value="fast"><span data-en="Fast">はやい</span></label>
-              <label class="choice"><input type="radio" name="speed" value="normal" checked><span data-en="Normal">ふつう</span></label>
-              <label class="choice"><input type="radio" name="speed" value="slow"><span data-en="Slow">ゆっくり</span></label>
-            </div>
-          </fieldset>
+          <label class="required-spot" for="age"><span data-en="Age">年齢</span>
+            <select name="age" id="age">
+              <option value="10" data-en="Teens">10代</option>
+              <option value="20" data-en="20s">20代</option>
+              <option value="30" selected data-en="30s">30代</option>
+              <option value="40" data-en="40s">40代</option>
+              <option value="50" data-en="50s">50代</option>
+              <option value="60" data-en="60s">60代</option>
+              <option value="70" data-en="70s">70代</option>
+            </select>
+          </label>
           <fieldset>
             <legend data-en="Time to spare at the station">駅に戻ってから残す時間</legend>
             <div class="choices choices--pace">
@@ -450,17 +487,6 @@
               <label class="choice"><input type="radio" name="returnBuffer" value="20"><span><span>20<span data-en=" min">分</span></span></span></label>
             </div>
           </fieldset>
-          <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
-            <select id="budget" name="budget" aria-describedby="budget-note">
-              <option value="none" selected data-en="No limit">気にしない</option>
-              <option value="0" data-en="Free only">無料のみ</option>
-              <option value="1" data-en="Up to ¥500">〜500円まで</option>
-              <option value="2" data-en="Up to ¥1,000">〜1,000円まで</option>
-              <option value="3" data-en="Up to ¥3,000">〜3,000円まで</option>
-              <option value="4" data-en="Up to ¥5,000">〜5,000円まで</option>
-            </select>
-            <span id="budget-note" data-en="Admission per stop (regular rates). Unknown fees remain eligible; special rates, food and transport are extra.">1か所ごとの通常入場料の目安。料金未設定も候補に残ります。特別料金・飲食・交通費は別です。</span>
-          </label>
           <label class="required-spot" for="required-spot"><span data-en="Must-visit spot (optional)">必ず行きたい場所（任意）</span>
             <select id="required-spot" name="requiredSpot"><option value="" data-en="None">指定なし</option></select>
           </label>
@@ -649,21 +675,24 @@
       "モザイク大観覧車": {"生田神社":33.8,"トアロード":32.5,"風見鶏の館":46.0,"萌黄の館":45.7,"うろこの家":50.5,"北野天満神社":46.9,"布引ハーブ園":98.1,"南京町":20.7,"旧居留地":21.9,"神戸市立博物館":21.2,"元町商店街":15.1,"メリケンパーク":15.0,"神戸ポートタワー":8.1,"ハーバーランド":7.4,"神戸市役所 展望ロビー":28.5,"布引の滝":65.3,"大丸神戸店":20.8,"ヴィーナスブリッジ":39.1,"北野 異人館街":44.9,"カワサキワールド":13.6,"神戸海洋博物館":14.2,"KOBEとんぼ玉ミュージアム":24.0,"神戸トリックアート 不思議な領事館":44.5,"神戸華僑歴史博物館":13.5,"湊川神社宝物殿":16.1,"戦没した船と海員の資料館":12.3,"アトア":24.2,"蝶屋":17.1,"相楽園":26.2,"北野工房のまち":32.5,"神戸煉瓦倉庫":4.7,"東遊園地":26.8,"神戸サウナ＆スパ":27.7,"三宮駅":28.9,"元町駅":20.0,"神戸駅":11.2,"東門街":31.4,"BE KOBE":11.9,"子宝の樹":49.8,"神戸アンパンマンミュージアム":2.5,"みはらし展望台":66.2,"ダルビッシュ コート":38.9,"神戸みなと温泉 蓮":25.1,"フロインドリーブ":42.0,"モザイク大観覧車":0.0}
     };
     const moods = ["定番", "食", "景色", "のんびり", "チル"];
-    const hourOptions = [2, 3, 4, 5];
+    const shortHours = [1, 2, 3, 4];
+    const extendedHours = Array.from({ length: 15 }, (_, index) => 5 + index / 2);
+    const hourOptions = [...shortHours, ...extendedHours];
     const bufferOptions = [0, 10, 20];
     const peopleOptions = [1, 2, 3, 4];
     const budgetOptions = ["none", "0", "1", "2", "3", "4"];
     const costBandUpper = [0, 500, 1000, 2000, 4000, 6000];
 
     const paces = ["ゆったり", "標準", "みっちり"];
-    const speedOptions = ["fast", "normal", "slow"];
+    const ageFactors = new Map([["10", 90], ["20", 85], ["30", 100], ["40", 105], ["50", 110], ["60", 120], ["70", 130]]);
+    const legacySpeedAges = new Map([["fast", "20"], ["normal", "30"], ["slow", "70"]]);
 
     function groupTravelMinutes(from, to, people, kids = false, speed = "normal") {
       const minutes = Math.ceil(matrix[from.name][to.name]);
       const factor = people === 4 ? 12 : people === 3 ? 11 : 10;
       const groupMinutes = Math.ceil(minutes * factor / 10);
       const adjustedMinutes = kids ? Math.ceil(groupMinutes * 11 / 10) : groupMinutes;
-      const speedFactor = speed === "fast" ? 85 : speed === "slow" ? 130 : 100;
+      const speedFactor = ageFactors.get(speed) ?? ageFactors.get(legacySpeedAges.get(speed)) ?? 100;
       return Math.ceil(adjustedMinutes * speedFactor / 100);
     }
 
@@ -836,15 +865,13 @@
     function updateAdvancedSummary() {
       const data = new FormData(form);
       const paceLabel = form.querySelector('input[name="pace"]:checked + span').textContent;
-      const speedLabel = form.querySelector('input[name="speed"]:checked + span').textContent;
-      const budgetLabel = element("budget").selectedOptions[0].textContent;
+      const age = element("age").value;
       const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
       const parts = [
         data.get("kids") === "1" ? tr("子供連れ", "With kids") : tr("子供なし", "No kids"),
         tr("ペース", "Pace: ") + paceLabel,
-        tr("速さ", "Walk: ") + speedLabel,
+        ageLabel(age),
         tr("余裕", "Reserve: ") + data.get("returnBuffer") + tr("分", " min"),
-        tr("予算", "Budget: ") + budgetLabel,
         tr("行きたい場所", "Must-visit: ") + pinLabel
       ];
       element("advanced-conditions-current").textContent = tr("現在：", "Current: ") + parts.join(tr("／", " / "));
@@ -892,12 +919,12 @@
     }
 
     const personaPresets = new Map([
-      ["none", { speed: "normal" }],
-      ["business", { people: 1, mood: "定番", pace: "標準", speed: "fast" }],
-      ["couple", { people: 2, mood: "景色", pace: "ゆったり", speed: "normal" }],
-      ["family", { people: 4, mood: "定番", pace: "ゆったり", speed: "slow" }],
-      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1", speed: "fast" }],
-      ["friends", { people: 2, mood: "食", pace: "標準", budget: "none", speed: "normal" }]
+      ["none", {}],
+      ["business", { people: 1, mood: "定番", pace: "標準" }],
+      ["couple", { people: 2, mood: "景色", pace: "ゆったり" }],
+      ["family", { people: 4, mood: "定番", pace: "ゆったり" }],
+      ["student", { people: 2, mood: "食", pace: "みっちり", budget: "1" }],
+      ["friends", { people: 2, mood: "食", pace: "標準", budget: "none" }]
     ]);
 
     function applyPersona(persona) {
@@ -913,11 +940,28 @@
       }
     }
 
+    function durationLabel(hours) {
+      const whole = Math.floor(hours);
+      const minutes = (hours - whole) * 60;
+      return tr(whole + "時間" + (minutes ? minutes + "分" : ""),
+        whole + " h" + (minutes ? " " + minutes + " min" : ""));
+    }
+
+    function ageLabel(age) {
+      return tr("年齢 " + age + "代", "Age: " + (age === "10" ? "Teens" : age + "s"));
+    }
+
+    function updateExtendedHours() {
+      const isExtended = form.elements.namedItem("hours").value === "more";
+      element("extended-hours-field").hidden = !isExtended;
+      element("extendedHours").disabled = !isExtended;
+    }
+
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, speed, returnStationId = stationId } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, age, returnStationId = stationId } = conditions;
       url.search = new URLSearchParams({
-        departure: clockParts(start).time, hours, mood, pace, speed: speedOptions.includes(speed) ? speed : "normal", returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
+        departure: clockParts(start).time, hours, mood, pace, age: ageFactors.has(age) ? age : "30", returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
       }).toString();
       if (stationOptions.includes(returnStationId) && returnStationId !== url.searchParams.get("station")) {
         url.searchParams.set("returnStation", returnStationId);
@@ -936,13 +980,23 @@
       if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure ?? "")) {
         element("departure").value = departure;
       }
-      const choices = { hours: hourOptions, mood: moods, pace: paces, speed: speedOptions, returnBuffer: bufferOptions, people: peopleOptions, budget: budgetOptions, station: stationOptions };
+      const choices = { mood: moods, pace: paces, returnBuffer: bufferOptions, people: peopleOptions, budget: budgetOptions, station: stationOptions };
       for (const [name, values] of Object.entries(choices)) {
         const value = params.get(name);
         if (values.some(option => String(option) === value)) {
           form.elements.namedItem(name).value = value;
         }
       }
+      const linkedHours = params.get("hours");
+      if (shortHours.some(value => String(value) === linkedHours)) {
+        form.elements.namedItem("hours").value = linkedHours;
+      } else if (extendedHours.some(value => String(value) === linkedHours)) {
+        form.elements.namedItem("hours").value = "more";
+        element("extendedHours").value = linkedHours;
+      }
+      const linkedAge = params.get("age");
+      element("age").value = ageFactors.has(linkedAge) ? linkedAge : legacySpeedAges.get(params.get("speed")) ?? "30";
+      updateExtendedHours();
       const linkedReturn = params.get("returnStation");
       element("returnStation").value = stationOptions.includes(linkedReturn) ? linkedReturn : element("station").value;
       const linkedSpot = readLinkedSpot(params);
@@ -1054,10 +1108,10 @@
     function submitPlan(linkedExclusions = []) {
       hideAlternative();
       const data = new FormData(form);
-      const hours = Number(data.get("hours"));
+      const hours = Number(data.get("hours") === "more" ? data.get("extendedHours") : data.get("hours"));
       const mood = data.get("mood");
       const pace = data.get("pace");
-      const speed = speedOptions.includes(data.get("speed")) ? data.get("speed") : "normal";
+      const age = ageFactors.has(data.get("age")) ? data.get("age") : "30";
       const returnBuffer = Number(data.get("returnBuffer") ?? NaN);
       const people = Number(data.get("people") ?? NaN);
       const kids = data.get("kids") === "1";
@@ -1076,7 +1130,7 @@
         return;
       }
 
-      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId, speed, returnStationId };
+      const nextConditions = { hours, mood, pace, start, returnBuffer, people, kids, budget, stationId, age, returnStationId };
       if (!activeConditions || Object.keys(nextConditions).some(key => nextConditions[key] !== activeConditions[key])) {
         excluded.clear();
       }
@@ -1118,13 +1172,13 @@
         : tr(origin.name + " 発 → " + destination.name + " 着", origin.nameEn + " → " + destination.nameEn);
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal", returnStationId = stationId }) {
+    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId }) {
       const station = resolveStation(stationId);
       const returnStation = resolveStation(returnStationId);
       const limit = hours * 60;
       const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, speed, returnStation);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, speed, returnStation) : planned;
+      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, age, returnStation);
+      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, age, returnStation) : planned;
       pinNotice.hidden = !requiredSpot;
       pinNotice.textContent = planned.issue
         ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
@@ -1178,8 +1232,8 @@
       element("conditions").textContent = tr(mood + " ・ ", categoriesEn[mood] + " · ");
       const hoursLabel = document.createElement("span");
       hoursLabel.className = "numbers";
-      hoursLabel.textContent = hours;
-      element("conditions").append(hoursLabel, tr("時間 ・ ", " h · "), peopleLabel(people));
+      hoursLabel.textContent = durationLabel(hours);
+      element("conditions").append(hoursLabel, tr(" ・ ", " · "), peopleLabel(people), tr(" ・ ", " · "), ageLabel(age));
       if (kids) element("conditions").append(tr(" ・ 子供連れ", " · With kids"));
       element("conditions").append(tr(" ・ ", " · "), stationRoundTripLabel(station, returnStation));
       setClock(element("finish"), at);
@@ -1206,7 +1260,7 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, speed = "normal", returnStationId = stationId }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId }, primaryLegs, removed) {
       const station = resolveStation(stationId);
       const returnStation = resolveStation(returnStationId);
       const limit = hours * 60;
@@ -1216,7 +1270,7 @@
         if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
       }
       if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, speed, returnStation);
+      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, age, returnStation);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
@@ -1386,12 +1440,12 @@
         ctx.restore();
       });
 
-      const { hours, mood, pace, start, returnBuffer, people, kids, stationId, returnStationId = stationId } = activeConditions;
+      const { hours, mood, pace, start, returnBuffer, people, kids, stationId, age, returnStationId = stationId } = activeConditions;
       const paceEn = { "ゆったり": "Easy", "標準": "Normal", "みっちり": "Packed" };
       const startTime = clockParts(start).time;
       const conditions = tr(
-        `${startTime} 出発 ・ ${hours}時間 ・ ${mood} ・ ${pace} ・ ${peopleLabel(people)} ・ 駅で${returnBuffer}分残す`,
-        `Start ${startTime} · ${hours} h · ${categoriesEn[mood]} · ${paceEn[pace]} · ${peopleLabel(people)} · ${returnBuffer} min at station`);
+        `${startTime} 出発 ・ ${durationLabel(hours)} ・ ${mood} ・ ${pace} ・ ${peopleLabel(people)} ・ ${ageLabel(age)} ・ 駅で${returnBuffer}分残す`,
+        `Start ${startTime} · ${durationLabel(hours)} · ${categoriesEn[mood]} · ${paceEn[pace]} · ${peopleLabel(people)} · ${ageLabel(age)} · ${returnBuffer} min at station`);
       let y = textBlock(stationRoundTripLabel(resolveStation(stationId), resolveStation(returnStationId)) + tr(" ・ ", " · ") + conditions + (kids ? tr(" ・ 子供連れ", " · With kids") : ""), summaryX, 182, summaryRight - summaryX, small, 37, muted);
       if (!pinNotice.hidden) {
         y = textBlock(pinNotice.textContent, summaryX, y + 8, summaryRight - summaryX, small, 37, muted);
@@ -1510,6 +1564,7 @@
 
     form.addEventListener("change", event => {
       if (event.target.name === "persona") applyPersona(event.target.value);
+      if (event.target.name === "hours") updateExtendedHours();
       updateAdvancedSummary();
     });
     form.addEventListener("submit", event => {
@@ -1557,10 +1612,10 @@
     updateLanguage();
     const linkedExclusions = applyLinkedConditions(params);
     const restored = new FormData(form);
-    const advancedDefaults = { kids: null, pace: "標準", speed: "normal", returnBuffer: "10", budget: "none", requiredSpot: "" };
+    const advancedDefaults = { kids: null, pace: "標準", age: "30", returnBuffer: "10", requiredSpot: "" };
     element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
     updateAdvancedSummary();
-    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "spot", "exclude"];
+    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "age", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "spot", "exclude"];
     if (window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key))) {
       submitPlan(linkedExclusions);
     }
@@ -1569,7 +1624,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261211-9";
+    const BUILD_ID = "20261215-1";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
