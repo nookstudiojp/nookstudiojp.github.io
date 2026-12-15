@@ -874,7 +874,82 @@
         });
       }
       const total = legs.reduce((sum, leg) => sum + leg.minutes, 0);
-      return { legs, total };
+      if (planningLimit - total < 25 || !remaining.size) return { legs, total };
+
+      return fillPlanGaps({ legs, total }, remaining, {
+        planningLimit, start, mood, pace, requiredSpot, originStation, returnStation, people, kids, speed
+      });
+    }
+
+    function fillPlanGaps(plan, remaining, {
+      planningLimit, start, mood, pace, requiredSpot, originStation, returnStation, people, kids, speed
+    }) {
+      const visits = plan.legs.filter(leg => leg.type === "visit");
+
+      function recalculate(candidateVisits) {
+        const legs = [];
+        let current = originStation;
+        let elapsed = 0;
+
+        for (const visit of candidateVisits) {
+          const { spot, minutes } = visit;
+          const travel = groupTravelMinutes(current, spot, people, kids, speed);
+          const arrival = start + elapsed + travel;
+          // As in the initial plan, only the required stop may wait for opening.
+          const wait = spot === requiredSpot ? Math.max(0, (spot.open ?? arrival) - arrival) : 0;
+          const visitStart = arrival + wait;
+          if (spot.open !== null && (visitStart < spot.open || visitStart >= 1440 ||
+              visitStart + minutes > spot.close)) return null;
+
+          elapsed += travel + wait + minutes;
+          if (elapsed > planningLimit) return null;
+          legs.push({ type: "travel", from: current, to: spot, minutes: travel });
+          if (wait > 0) legs.push({ type: "wait", minutes: wait });
+          legs.push(visit);
+          current = spot;
+        }
+
+        const back = groupTravelMinutes(current, returnStation, people, kids, speed);
+        if (elapsed + back > planningLimit) return null;
+        legs.push({ type: "travel", from: current, to: returnStation, minutes: back });
+        return { legs, total: elapsed + back };
+      }
+
+      function bestInsertion(reductions) {
+        let best = null;
+        for (const spot of remaining) {
+          const popularity = groupPopularity(spot, people);
+          const matchesMood = spot.category === mood;
+          const score = pace === "みっちり"
+            ? (matchesMood ? 50 : 25) + popularity
+            : popularity + (matchesMood ? 8 : 0);
+          const usualStay = groupVisitMinutes(spot, people);
+          for (const reduction of reductions) {
+            const minutes = usualStay - reduction;
+            if (reduction > 0 && minutes < 15) continue;
+            const visit = { type: "visit", spot, minutes };
+            for (let index = 0; index <= visits.length; index++) {
+              const candidate = recalculate([...visits.slice(0, index), visit, ...visits.slice(index)]);
+              if (!candidate) continue;
+              // A shorter walk or wait can offset the added stop; keep the divisor positive.
+              const increase = Math.max(1, candidate.total - plan.total);
+              if (best === null || score * best.increase > best.score * increase) {
+                best = { candidate, visit, index, score, increase };
+              }
+            }
+          }
+        }
+        return best;
+      }
+
+      while (remaining.size && planningLimit - plan.total >= 25) {
+        const best = bestInsertion([0]) ?? bestInsertion([5, 10]);
+        if (!best) break;
+        visits.splice(best.index, 0, best.visit);
+        remaining.delete(best.visit.spot);
+        plan = best.candidate;
+      }
+      return plan;
     }
 
     function formatHours(minutes) {
@@ -1789,7 +1864,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261215-4";
+    const BUILD_ID = "20261215-5";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
