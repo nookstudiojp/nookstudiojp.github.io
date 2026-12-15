@@ -356,9 +356,10 @@
     .setup-dialog form { padding: clamp(.9rem, 4vw, 1.5rem); }
     .setup-heading { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
     .setup-close { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.3rem; text-decoration: none; }
-    .setup-dialog .note { margin: .25rem 0 1rem; }
-    .setup-dialog select, .setup-actions button { min-height: 44px; }
-    .setup-actions { display: grid; gap: .3rem; }
+    .setup-dialog .note { margin: .25rem 0 1rem; padding-bottom: .75rem; border-bottom: 2px solid var(--lime); }
+    .setup-dialog .choice > span { font-size: 1rem; }
+    .setup-actions button { min-height: 44px; }
+    .setup-actions { display: grid; gap: .6rem; }
   </style>
 </head>
 <body>
@@ -598,42 +599,45 @@
   <dialog class="setup-dialog" id="setup-dialog" aria-labelledby="setup-title" aria-describedby="setup-description">
     <form id="setup-form">
       <div class="setup-heading">
-        <h2 class="panel-title" id="setup-title" data-en="Choose your travel style">旅のスタイルを選んでください</h2>
+        <h2 class="panel-title" id="setup-title" tabindex="-1" data-en="Choose your trip settings">旅の条件を選んでください</h2>
         <button class="spot-action setup-close" id="setup-close" type="button" aria-label="閉じる" data-en-aria-label="Close" data-en="×">×</button>
       </div>
       <p class="note" id="setup-description" data-en="Choose your style, group size and age to get started. You can change them later.">スタイル・人数・年代を最初に選べます。あとから変更もできます。</p>
-      <label class="required-spot" for="setup-persona"><span data-en="Style">旅のスタイル</span>
-        <select id="setup-persona" name="setup-persona" autofocus>
-          <option value="none" selected data-en="No preset">指定なし</option>
-          <option value="business" data-en="Business trip">出張</option>
-          <option value="couple" data-en="Couple">カップル</option>
-          <option value="family" data-en="Family">家族</option>
-          <option value="student" data-en="Student">学生</option>
-          <option value="friends" data-en="Friends">友達</option>
-        </select>
-      </label>
-      <label class="required-spot" for="setup-people"><span data-en="Group size">人数</span>
-        <select id="setup-people" name="setup-people">
-          <option value="1" selected data-en="1 person">1人</option>
-          <option value="2" data-en="2 people">2人</option>
-          <option value="3" data-en="3 people">3人</option>
-          <option value="4" data-en="4+ people">4人以上</option>
-        </select>
-      </label>
-      <label class="required-spot" for="setup-age"><span data-en="Age">年代</span>
-        <select id="setup-age" name="setup-age">
-          <option value="10" data-en="Teens">10代</option>
-          <option value="20" data-en="20s">20代</option>
-          <option value="30" selected data-en="30s">30代</option>
-          <option value="40" data-en="40s">40代</option>
-          <option value="50" data-en="50s">50代</option>
-          <option value="60" data-en="60s">60代</option>
-          <option value="70" data-en="70s">70代</option>
-        </select>
-      </label>
+      <fieldset>
+        <legend data-en="Style">旅のスタイル</legend>
+        <div class="choices choices--pace">
+          <label class="choice"><input type="radio" name="setup-persona" value="none" checked><span data-en="No preset">指定なし</span></label>
+          <label class="choice"><input type="radio" name="setup-persona" value="business"><span data-en="Business trip">出張</span></label>
+          <label class="choice"><input type="radio" name="setup-persona" value="couple"><span data-en="Couple">カップル</span></label>
+          <label class="choice"><input type="radio" name="setup-persona" value="family"><span data-en="Family">家族</span></label>
+          <label class="choice"><input type="radio" name="setup-persona" value="student"><span data-en="Student">学生</span></label>
+          <label class="choice"><input type="radio" name="setup-persona" value="friends"><span data-en="Friends">友達</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Group size">人数</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="setup-people" value="1" checked><span data-en="1 person">1人</span></label>
+          <label class="choice"><input type="radio" name="setup-people" value="2"><span data-en="2 people">2人</span></label>
+          <label class="choice"><input type="radio" name="setup-people" value="3"><span data-en="3 people">3人</span></label>
+          <label class="choice"><input type="radio" name="setup-people" value="4"><span data-en="4+ people">4人以上</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Age">年代</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="setup-age" value="10"><span data-en="Teens">10代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="20"><span data-en="20s">20代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="30" checked><span data-en="30s">30代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="40"><span data-en="40s">40代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="50"><span data-en="50s">50代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="60"><span data-en="60s">60代</span></label>
+          <label class="choice"><input type="radio" name="setup-age" value="70"><span data-en="70s">70代</span></label>
+        </div>
+      </fieldset>
       <div class="setup-actions">
         <button class="primary" type="submit" data-en="Start with these settings">この条件ではじめる</button>
-        <button class="spot-action" id="setup-later" type="button" data-en="Choose later">あとで選ぶ</button>
+        <button class="alternative-button" id="setup-later" type="button" data-en="Choose later">あとで選ぶ</button>
       </div>
     </form>
   </dialog>
@@ -1678,9 +1682,10 @@
     const setupKey = "tabisaku:setup:v1";
     const setupDialog = element("setup-dialog");
     const setupReopen = element("setup-reopen");
-    const setupPersona = element("setup-persona");
-    const setupPeople = element("setup-people");
-    const setupAge = element("setup-age");
+    const setupForm = element("setup-form");
+    const setupPersona = setupForm.elements.namedItem("setup-persona");
+    const setupPeople = setupForm.elements.namedItem("setup-people");
+    const setupAge = setupForm.elements.namedItem("setup-age");
     let setupOpening = null;
     let setupManualPeople = false;
 
@@ -1721,7 +1726,7 @@
         focus: document.activeElement === document.body ? setupReopen : document.activeElement
       };
       setupDialog.showModal();
-      setupPersona.focus();
+      element("setup-title").focus({ preventScroll: true });
     }
 
     function skipSetup() {
@@ -1730,11 +1735,13 @@
     }
 
     setupReopen.addEventListener("click", () => openSetup());
-    setupPersona.addEventListener("change", () => {
-      if (!setupManualPeople) setupPeople.value = String(personaPresets.get(setupPersona.value)?.people ?? 1);
+    setupForm.addEventListener("change", event => {
+      if (event.target.name === "setup-people") setupManualPeople = true;
+      if (event.target.name === "setup-persona" && !setupManualPeople) {
+        setupPeople.value = String(personaPresets.get(setupPersona.value)?.people ?? 1);
+      }
     });
-    setupPeople.addEventListener("change", () => { setupManualPeople = true; });
-    element("setup-form").addEventListener("submit", event => {
+    setupForm.addEventListener("submit", event => {
       event.preventDefault();
       const values = { persona: setupPersona.value, people: setupPeople.value, age: setupAge.value };
       applySetup(values);
@@ -1787,7 +1794,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261215-2";
+    const BUILD_ID = "20261215-3";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
