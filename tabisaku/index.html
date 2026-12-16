@@ -20,6 +20,8 @@
       --card-shadow: 0 4px 20px rgb(25 23 20 / 7%);
       --muted: color-mix(in srgb, var(--ink) 84%, var(--paper));
       --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+      --heading: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "HGMaruGothicMPRO", "Arial Rounded MT Bold", var(--body);
+      --body: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -27,11 +29,12 @@
       margin: 0;
       color: var(--ink);
       background: var(--paper);
-      font: 400 1rem/1.65 system-ui, "Hiragino Sans", Meiryo, sans-serif;
+      font: 400 1rem/1.65 var(--body);
     }
     h1, h2, h3, p, dl, dd { margin: 0; }
     button, input { font: inherit; color: inherit; }
-    button { cursor: pointer; }
+    button { cursor: pointer; line-height: 1.35; }
+    h1, h2, h3, .wordmark { font-family: var(--heading); }
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
     [hidden] { display: none !important; }
     body {
@@ -50,7 +53,6 @@
     .language-switch { flex-shrink: 0; gap: 0; padding: .2rem; border-radius: 999px; background: var(--paper); }
     .language-switch button { min-width: 44px; min-height: 44px; padding: .2rem .5rem; border: 0; border-radius: 999px; background: transparent; font-size: .82rem; }
     .language-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-    :lang(en) .choice > span { white-space: normal; overflow-wrap: anywhere; }
     :lang(en) .area dd { text-align: end; }
     :lang(en) .step-line { flex-wrap: wrap; }
     :lang(en) .region { letter-spacing: .03em; text-align: end; }
@@ -63,11 +65,11 @@
       gap: 1.5rem;
       padding-block: clamp(1rem, 2.5vw, 2rem);
     }
-    h1 { font-size: clamp(1.65rem, 4.6vw, 3.5rem); font-weight: 350; line-height: 1.22; letter-spacing: .025em; }
+    h1 { font-size: clamp(1.65rem, 4.4vw, 3.35rem); font-weight: 600; line-height: 1.32; letter-spacing: .01em; }
     .hero p { max-width: 20rem; color: var(--ink); font-size: 1rem; }
     .layout { display: grid; grid-template-columns: minmax(16.75rem, 1fr) minmax(0, 1.55fr); gap: clamp(1.5rem, 3vw, 2.75rem); align-items: start; }
     .panel { min-width: 0; }
-    .panel-title { font-size: 1.36rem; font-weight: 650; letter-spacing: .015em; }
+    .panel-title { font-size: 1.32rem; font-weight: 600; line-height: 1.4; letter-spacing: .01em; }
     .controls { padding: clamp(1rem, 3vw, 1.6rem); }
     .area, .start-field { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
     .area { padding-block: .5rem; }
@@ -96,7 +98,8 @@
       background: var(--wash);
       text-align: center;
       font-size: .85rem;
-      white-space: nowrap;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
     }
     .extended-hours { margin-top: .75rem; }
     .choices--hours { grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr)); }
@@ -118,7 +121,7 @@
       background: var(--ink);
       color: var(--paper);
       font-weight: 650;
-      letter-spacing: .02em;
+      letter-spacing: .01em;
     }
     .controls .primary { box-shadow: inset 0 -3px 0 var(--lime); }
     .note, .error { color: var(--muted); font-size: .82rem; margin-top: .9rem; }
@@ -146,7 +149,7 @@
       font-variant-numeric: tabular-nums;
     }
     .summary .next-day { display: inline; }
-    .next-day { color: var(--muted); font: 400 .82rem system-ui, sans-serif; white-space: nowrap; }
+    .next-day { color: var(--muted); font: 400 .82rem/1.4 var(--body); white-space: nowrap; }
     .visit-reason { margin-top: .25rem; }
     .spot-action { min-height: 44px; background: var(--wash); border: 0; border-radius: 9px; padding: .35rem .65rem; color: var(--ink); font-size: .82rem; }
     .excluded-spots { margin: 0 clamp(.85rem, 3vw, 1.6rem) 1.3rem; padding-top: .5rem; color: var(--muted); font-size: .82rem; }
@@ -213,13 +216,10 @@
     .handoff-note { margin-top: .5rem; color: var(--muted); font-size: .82rem; }
 
     /* Paper, type and the binding of the itinerary. */
-    :root { --mincho: "Hiragino Mincho ProN", "Yu Mincho", serif; }
     body {
       background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22grain%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.32%20.72%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.098%200%200%200%200%20.090%200%200%200%200%20.078%200%200%200%20.15%20-.055%22%2F%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22%23191714%22%20filter%3D%22url(%23grain)%22%20d%3D%22M0%200h220v220H0z%22%2F%3E%3C%2Fsvg%3E");
     }
-    h1 { font-family: var(--mincho); }
     .wordmark { font-size: 1.14rem; }
-    h1 { font-weight: 600; line-height: 1.28; }
     .hero { margin-bottom: clamp(1rem, 3vw, 2.5rem); position: relative; isolation: isolate; }
     .hero::before {
       content: "";
@@ -1830,7 +1830,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-3";
+    const BUILD_ID = "20261216-4";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
