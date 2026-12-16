@@ -20,7 +20,6 @@
       --card-shadow: 0 4px 20px rgb(25 23 20 / 7%);
       --muted: color-mix(in srgb, var(--ink) 84%, var(--paper));
       --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
-      --heading: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "HGMaruGothicMPRO", "Arial Rounded MT Bold", var(--body);
       --body: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
@@ -34,7 +33,6 @@
     h1, h2, h3, p, dl, dd { margin: 0; }
     button, input { font: inherit; color: inherit; }
     button { cursor: pointer; line-height: 1.35; }
-    h1, h2, h3, .wordmark { font-family: var(--heading); }
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
     [hidden] { display: none !important; }
     body {
@@ -56,7 +54,7 @@
     :lang(en) .area dd { text-align: end; }
     :lang(en) .step-line { flex-wrap: wrap; }
     :lang(en) .region { letter-spacing: .03em; text-align: end; }
-    .wordmark { padding: .18rem .5rem; border-radius: 6px; background: var(--paper); font-weight: 650; letter-spacing: .045em; }
+    .wordmark { padding: .18rem .5rem; border-radius: 6px; background: var(--paper); font-weight: 750; letter-spacing: .075em; }
     .region { color: var(--muted); font-size: .79rem; letter-spacing: .1em; }
     .hero {
       display: flex;
@@ -66,7 +64,14 @@
       padding-block: clamp(1rem, 2.5vw, 2rem);
     }
     h1 { font-size: clamp(1.65rem, 4.4vw, 3.35rem); font-weight: 600; line-height: 1.32; letter-spacing: .01em; }
-    .hero p { max-width: 20rem; color: var(--ink); font-size: 1rem; }
+    .hero p {
+      max-width: 20rem;
+      padding: .48rem .65rem;
+      border-radius: 8px;
+      background: rgb(255 248 236 / 94%);
+      color: var(--ink);
+      font-size: 1rem;
+    }
     .layout { display: grid; grid-template-columns: minmax(16.75rem, 1fr) minmax(0, 1.55fr); gap: clamp(1.5rem, 3vw, 2.75rem); align-items: start; }
     .panel { min-width: 0; }
     .panel-title { font-size: 1.32rem; font-weight: 600; line-height: 1.4; letter-spacing: .01em; }
@@ -1830,7 +1835,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-4";
+    const BUILD_ID = "20261216-5";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
