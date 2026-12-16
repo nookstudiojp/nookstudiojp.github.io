@@ -57,6 +57,9 @@
     :lang(en) .region { letter-spacing: .03em; text-align: end; }
     .wordmark {
       display: inline-flex;
+      width: fit-content;
+      flex-shrink: 0;
+      white-space: nowrap;
       align-items: center;
       gap: .22em;
       padding: .18rem .5rem;
@@ -1970,7 +1973,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-10";
+    const BUILD_ID = "20261216-11";
     const updateHistory = [
       {
         build: "20261216-9",
