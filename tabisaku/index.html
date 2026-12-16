@@ -156,6 +156,11 @@
     .admission-estimate { margin-top: .65rem; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
     .share-actions { margin-top: .75rem; color: var(--muted); font-size: .82rem; }
     .share-actions button { margin-inline-end: .25rem; }
+    .update-dialog { max-width: 26rem; }
+    .update-dialog time { display: block; margin-top: .25rem; color: var(--muted); font-size: .85rem; }
+    .update-notes { display: grid; gap: .4rem; margin: .85rem 0 1rem; padding-inline-start: 1.4rem; }
+    .update-notes li::marker { color: var(--ink); }
+    .update-dialog .primary { box-shadow: inset 0 -3px 0 var(--lime); }
     .qr-dialog { max-width: 25rem; }
     .qr-dialog form { display: grid; gap: .75rem; }
     .qr-dialog canvas { display: block; height: auto; max-width: 100%; margin-inline: auto; }
@@ -560,6 +565,14 @@
       </div>
     </li>
   </template>
+  <dialog class="setup-dialog update-dialog" id="update-dialog" aria-labelledby="update-title">
+    <form method="dialog">
+      <h2 class="panel-title" id="update-title" data-en="What's new">アップデートしました</h2>
+      <time id="update-date"></time>
+      <ul class="update-notes" id="update-notes"></ul>
+      <button class="primary" type="submit" data-en="Got it" autofocus>わかった</button>
+    </form>
+  </dialog>
   <dialog class="setup-dialog qr-dialog" id="qr-dialog" aria-labelledby="qr-title">
     <form method="dialog">
       <div class="setup-heading">
@@ -1945,7 +1958,78 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-7";
+    const BUILD_ID = "20261216-8";
+    const updateHistory = [
+      {
+        build: "20261216-8",
+        date: "2026-12-16",
+        notes: [
+          "旅の条件としおりをすっきり整理し、背景写真と文字を見やすくしました。",
+          "タビサクのロゴに、ライム色の小さな点を添えました。",
+          "旅のしおりをQRコードで共有できるようになりました。"
+        ],
+        notesEn: [
+          "Refined the planner and itinerary so text and background photos are easier to see.",
+          "Added a small lime dot to the Tabisaku logo.",
+          "You can now share an itinerary with a QR code."
+        ]
+      }
+    ];
+    const seenBuildKey = "tabisaku:last-seen-build";
+
+    function readSeenBuild() {
+      try {
+        return window.localStorage.getItem(seenBuildKey);
+      } catch {
+        return null;
+      }
+    }
+
+    function rememberCurrentBuild() {
+      try {
+        window.localStorage.setItem(seenBuildKey, BUILD_ID);
+      } catch {
+        // The planner still works if storage is unavailable.
+      }
+    }
+
+    function showUpdateNotice() {
+      if (isLinkedPlan) return;
+
+      if (!readSetup()) {
+        // A first visit sets the baseline only after the setup is completed.
+        setupDialog.addEventListener("close", () => {
+          if (readSetup()) rememberCurrentBuild();
+        }, { once: true });
+        return;
+      }
+
+      const seenBuild = readSeenBuild();
+      if (!seenBuild) {
+        rememberCurrentBuild();
+        return;
+      }
+      if (seenBuild === BUILD_ID) return;
+
+      const update = updateHistory.find(entry => entry.build === BUILD_ID);
+      const dialog = element("update-dialog");
+      if (!update || setupDialog.open || typeof dialog.showModal !== "function") return;
+
+      const date = element("update-date");
+      date.dateTime = update.date;
+      date.textContent = update.date;
+      const list = element("update-notes");
+      for (const note of tr(update.notes, update.notesEn)) {
+        const item = document.createElement("li");
+        item.textContent = note;
+        list.append(item);
+      }
+
+      dialog.addEventListener("close", rememberCurrentBuild, { once: true });
+      dialog.showModal();
+    }
+
+    showUpdateNotice();
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
