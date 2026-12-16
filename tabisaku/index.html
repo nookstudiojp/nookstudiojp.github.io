@@ -388,6 +388,7 @@
           </div>
           <p class="setup-summary" id="setup-summary">現在：指定なし／1人／30代</p>
           <button class="alternative-button setup-reopen" id="setup-reopen" type="button" aria-haspopup="dialog" data-en="Change style, group size and age">スタイル・人数・年代を選び直す</button>
+          <p class="setup-summary" data-en="Presets like Couple and Student set trip preferences for you.">カップルや学生など、旅のスタイルに合わせて条件をまとめて設定できます。</p>
           <input type="hidden" name="persona" value="none">
           <input type="hidden" name="people" value="1">
           <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
@@ -463,7 +464,7 @@
               <label class="choice"><input type="radio" name="mood" value="のんびり"><span data-en="Relax">のんびり</span></label>
               <label class="choice"><input type="radio" name="mood" value="チル"><span data-en="Chill">チル</span></label>
             </div>
-            <p class="note" data-en="Relax = parks and gardens at an easy pace / Chill = stay put, like a sauna">のんびり＝公園や庭園をゆったり回る／チル＝サウナなど、動かずに過ごす</p>
+            <p class="note" data-en="Highlights: famous sights / Food: local flavors / Views: scenic spots / Relax: stroll through parks and gardens / Chill: unwind at a café or sauna">定番＝名所めぐり／食＝神戸の味を楽しむ／景色＝眺めの良い場所を回る／のんびり＝公園や庭園をゆっくり歩く／チル＝カフェやサウナで腰を落ち着けて過ごす</p>
           </fieldset>
           <details class="advanced-conditions" id="advanced-conditions">
             <summary><span class="advanced-conditions-copy"><span data-en="More settings (age, must-visit spots, etc.)">もっと細かく設定する（年齢・行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／年齢 30代／余裕10分／行きたい場所なし</small></span></summary>
@@ -1169,6 +1170,23 @@
       target.replaceChildren(digits, tr("分", " min"));
     }
 
+    function appendVisitReason(row, spot, mood, isRequired) {
+      let reason;
+      if (isRequired) {
+        reason = tr("必ず行きたい場所に指定されています", "You marked this as a must-visit");
+      } else if (spot.category === mood) {
+        reason = tr("「" + mood + "」の気分に合います", "Matches your “" + categoriesEn[mood] + "” mood");
+      } else if (spot.popularity >= 4) {
+        reason = tr("登録データの人気度が高いスポットです", "High popularity score in our spot data");
+      } else {
+        return;
+      }
+      const detail = document.createElement("p");
+      detail.className = "step-meta visit-reason";
+      detail.textContent = tr("おすすめの理由：", "Why this stop: ") + reason;
+      row.querySelector(".step-content").append(detail);
+    }
+
     function makeStep(type, at, name, meta, duration) {
       const row = element("step-template").content.firstElementChild.cloneNode(true);
       row.classList.add(type);
@@ -1351,6 +1369,7 @@
           const label = spotLabel(leg.spot);
           const meta = tr(zone + "ゾーン ・ " + category, zonesEn[zone] + " · " + categoriesEn[category]);
           const row = makeStep("visit", at, label, meta + hoursLabel, leg.minutes);
+          appendVisitReason(row, leg.spot, mood, name === requiredName && !planned.issue);
           const actions = row.querySelector(".step-content");
           if (name === requiredName && !planned.issue) {
             const state = document.createElement("span");
@@ -1469,6 +1488,7 @@
           const hoursLabel = open === null ? "" : tr(" ・ ", " · ") + formatHours(open) + "-" + formatHours(close);
           const meta = tr(zone + "ゾーン ・ " + category, zonesEn[zone] + " · " + categoriesEn[category]);
           row = makeStep("visit", at, spotLabel(leg.spot), meta + hoursLabel, leg.minutes);
+          appendVisitReason(row, leg.spot, activeConditions.mood, name === activeConditions.requiredName);
           if (name === activeConditions.requiredName) {
             const state = document.createElement("span");
             state.className = "pin-state";
@@ -1864,7 +1884,7 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261215-5";
+    const BUILD_ID = "20261216-1";
     let checkingForUpdate = false;
 
     async function checkForUpdate() {
