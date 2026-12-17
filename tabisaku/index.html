@@ -354,6 +354,16 @@
     #setup-dialog .station-lines .choice > span { min-height: 44px; }
     .setup-actions button { min-height: 44px; }
     .setup-actions { display: grid; gap: .6rem; }
+    #setup-dialog .setup-step { min-width: 0; }
+    #setup-dialog .setup-step h3 { margin: 0 0 .5rem; font-size: 1rem; }
+    #setup-dialog .setup-step .choice > span { min-height: 44px; }
+    #setup-dialog .setup-navigation { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: .8rem; }
+    #setup-dialog .setup-navigation button { font-size: .8rem; }
+    .setup-progress { display: grid; gap: .3rem; margin: .65rem 0; font-size: .8rem; }
+    .setup-progress progress { width: 100%; height: 4px; appearance: none; border: 0; background: var(--wash); color: #C5F631; }
+    .setup-progress progress::-webkit-progress-bar { background: var(--wash); }
+    .setup-progress progress::-webkit-progress-value { background: #C5F631; }
+    .setup-progress progress::-moz-progress-bar { background: #C5F631; }
     .spot-action:hover, .alternative-button:hover { background: var(--soft-accent); }
       .return-guidance {
       margin: 12px 0 0;
@@ -624,9 +634,13 @@
         <h2 class="panel-title" id="setup-title" tabindex="-1" data-en="Choose your trip settings">旅の条件を選んでください</h2>
         <button class="spot-action setup-close" id="setup-close" type="button" aria-label="閉じる" data-en-aria-label="Close" data-en="Close">閉じる</button>
       </div>
+      <div class="setup-progress">
+        <span id="setup-position">1 / 8</span>
+        <progress id="setup-progress" max="8" value="1" aria-labelledby="setup-position"></progress>
+      </div>
       <p class="note" id="setup-description" data-en="Choose your style, group size and age to get started. You can change them later.">スタイル・人数・年代を最初に選べます。あとから変更もできます。</p>
-      <fieldset>
-        <legend data-en="Style">旅のスタイル</legend>
+      <fieldset class="setup-step" aria-labelledby="setup-step-1">
+        <legend><h3 id="setup-step-1" tabindex="-1" data-en="Travel style">旅のスタイル</h3></legend>
         <div class="choices choices--pace">
           <label class="choice"><input type="radio" name="setup-persona" value="none" checked><span data-en="No preset">指定なし</span></label>
           <label class="choice"><input type="radio" name="setup-persona" value="business"><span data-en="Business trip">出張</span></label>
@@ -636,8 +650,8 @@
           <label class="choice"><input type="radio" name="setup-persona" value="friends"><span data-en="Friends">友達</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend data-en="Group size">人数</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-2">
+        <legend><h3 id="setup-step-2" tabindex="-1" data-en="People">人数</h3></legend>
         <div class="choices">
           <label class="choice"><input type="radio" name="setup-people" value="1" checked><span data-en="1 person">1人</span></label>
           <label class="choice"><input type="radio" name="setup-people" value="2"><span data-en="2 people">2人</span></label>
@@ -645,8 +659,8 @@
           <label class="choice"><input type="radio" name="setup-people" value="4"><span data-en="4+ people">4人以上</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend data-en="Age">年代</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-3">
+        <legend><h3 id="setup-step-3" tabindex="-1" data-en="Age group">年代</h3></legend>
         <div class="choices">
           <label class="choice"><input type="radio" name="setup-age" value="10"><span data-en="Teens">10代</span></label>
           <label class="choice"><input type="radio" name="setup-age" value="20"><span data-en="20s">20代</span></label>
@@ -657,32 +671,40 @@
           <label class="choice"><input type="radio" name="setup-age" value="70"><span data-en="70s">70代</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend data-en="Start station">出発駅</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-4">
+        <legend><h3 id="setup-step-4" tabindex="-1" data-en="Start station">出発駅</h3></legend>
         <div class="choices station-lines" id="setup-station-options">
           <label class="choice"><input type="radio" name="setup-station" value="sannomiya" checked><span data-en="Sannomiya">三宮</span></label>
           <label class="choice"><input type="radio" name="setup-station" value="motomachi"><span data-en="Motomachi">元町</span></label>
           <label class="choice"><input type="radio" name="setup-station" value="kobe"><span data-en="Kobe">神戸</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend data-en="Railway (start)">出発駅の鉄道会社</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-5">
+        <legend><h3 id="setup-step-5" tabindex="-1" data-en="Railway (start)">出発駅の鉄道会社</h3></legend>
         <div class="choices station-lines" id="setup-startLine-options"></div>
       </fieldset>
-      <fieldset>
-        <legend data-en="End station">帰着駅</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-6">
+        <legend><h3 id="setup-step-6" tabindex="-1" data-en="End station">帰着駅</h3></legend>
         <div class="choices station-lines" id="setup-returnStation-options">
           <label class="choice"><input type="radio" name="setup-returnStation" value="sannomiya" checked><span data-en="Sannomiya">三宮</span></label>
           <label class="choice"><input type="radio" name="setup-returnStation" value="motomachi"><span data-en="Motomachi">元町</span></label>
           <label class="choice"><input type="radio" name="setup-returnStation" value="kobe"><span data-en="Kobe">神戸</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend data-en="Railway (end)">帰着駅の鉄道会社</legend>
+      <fieldset class="setup-step" hidden aria-labelledby="setup-step-7">
+        <legend><h3 id="setup-step-7" tabindex="-1" data-en="Railway (end)">帰着駅の鉄道会社</h3></legend>
         <div class="choices station-lines" id="setup-returnLine-options"></div>
       </fieldset>
-      <div class="setup-actions">
-        <button class="primary" type="submit" data-en="Start with these settings">この条件ではじめる</button>
+      <section class="setup-step" aria-labelledby="setup-step-8" hidden>
+        <h3 id="setup-step-8" tabindex="-1" data-en="Start with these settings">この条件ではじめる</h3>
+        <p id="setup-confirm-summary"></p>
+        <div class="setup-actions">
+          <button class="primary" type="submit" data-en="Start with these settings">この条件ではじめる</button>
+          <button class="alternative-button" id="setup-restart" type="button" data-en="Choose again">最初から選び直す</button>
+        </div>
+      </section>
+      <div class="setup-actions setup-navigation">
+        <button class="alternative-button" id="setup-back" type="button" data-en="Back" hidden>戻る</button>
         <button class="alternative-button" id="setup-later" type="button" data-en="Choose later">あとで選ぶ</button>
       </div>
     </form>
@@ -2021,6 +2043,11 @@
     const setupPersona = setupForm.elements.namedItem("setup-persona");
     const setupPeople = setupForm.elements.namedItem("setup-people");
     const setupAge = setupForm.elements.namedItem("setup-age");
+    const setupSteps = [...setupForm.querySelectorAll(".setup-step")];
+    const setupBack = element("setup-back");
+    let setupStep = 0;
+    let setupAdvanceTimer;
+
     let setupOpening = null;
     let setupManualPeople = false;
     let setupManualReturn = false;
@@ -2057,6 +2084,52 @@
       updateAdvancedSummary();
     }
 
+    function setupValues() {
+      const choices = new FormData(setupForm);
+      return {
+        persona: setupPersona.value, people: setupPeople.value, age: setupAge.value,
+        station: setupStation.value, startLine: choices.get("setup-startLine"),
+        returnStation: setupReturnStation.value, returnLine: choices.get("setup-returnLine")
+      };
+    }
+
+    function showSetupStep(index) {
+      clearTimeout(setupAdvanceTimer);
+      setupStep = index;
+      setupSteps.forEach((step, position) => { step.hidden = position !== index; });
+      setupBack.hidden = index === 0;
+      element("setup-position").textContent = (index + 1) + " / " + setupSteps.length;
+      element("setup-progress").value = index + 1;
+      if (index === setupSteps.length - 1) {
+        const values = setupValues();
+        const style = setupStyleLabels.get(values.persona) ?? setupStyleLabels.get("none");
+        const origin = resolveStation(values.station, values.startLine);
+        const destination = resolveStation(values.returnStation, values.returnLine);
+        element("setup-confirm-summary").textContent = [
+          tr(...style), peopleLabel(Number(values.people)), ageLabel(values.age, ""),
+          spotLabel(origin) + " → " + spotLabel(destination)
+        ].join(tr("／", " / "));
+      }
+      element("setup-step-" + (index + 1)).focus();
+    }
+
+    function moveSetupStep(direction) {
+      let next = setupStep + direction;
+      while ((next === 4 && Object.keys(stationVariants[setupStation.value]).length === 1) ||
+        (next === 6 && Object.keys(stationVariants[setupReturnStation.value]).length === 1)) {
+        next += direction;
+      }
+      if (next >= 0 && next < setupSteps.length) showSetupStep(next);
+    }
+
+    function queueSetupAdvance(input) {
+      if (input?.type !== "radio" || !input.checked || !setupSteps[setupStep].contains(input)) return;
+      clearTimeout(setupAdvanceTimer);
+      setupAdvanceTimer = setTimeout(() => {
+        if (setupDialog.open) moveSetupStep(1);
+      }, 150);
+    }
+
     function openSetup(firstVisit = false) {
       if (setupDialog.open || typeof setupDialog.showModal !== "function") return;
       setupPersona.value = form.elements.namedItem("persona").value;
@@ -2074,7 +2147,7 @@
         focus: document.activeElement === document.body ? setupReopen : document.activeElement
       };
       setupDialog.showModal();
-      element("setup-title").focus({ preventScroll: true });
+      showSetupStep(0);
     }
 
     function skipSetup() {
@@ -2100,14 +2173,14 @@
         setupPeople.value = String(personaPresets.get(setupPersona.value)?.people ?? 1);
       }
     });
+    setupForm.addEventListener("click", event => queueSetupAdvance(event.target));
+    setupForm.addEventListener("change", event => queueSetupAdvance(event.target));
+    setupBack.addEventListener("click", () => moveSetupStep(-1));
+    element("setup-restart").addEventListener("click", () => showSetupStep(0));
     setupForm.addEventListener("submit", event => {
       event.preventDefault();
-      const choices = new FormData(setupForm);
-      const values = {
-        persona: setupPersona.value, people: setupPeople.value, age: setupAge.value,
-        station: setupStation.value, startLine: choices.get("setup-startLine"),
-        returnStation: setupReturnStation.value, returnLine: choices.get("setup-returnLine")
-      };
+      if (setupStep !== setupSteps.length - 1) return;
+      const values = setupValues();
       applySetup(values);
       saveSetup(values);
       setupDialog.close();
@@ -2132,6 +2205,7 @@
       setupBackdropPressed = false;
     });
     setupDialog.addEventListener("close", () => {
+      clearTimeout(setupAdvanceTimer);
       setupOpening?.focus?.focus({ preventScroll: true });
       setupOpening = null;
       setupBackdropPressed = false;
@@ -2158,8 +2232,14 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-14";
+    const BUILD_ID = "20261216-15";
     const updateHistory = [
+      {
+        build: "20261216-15",
+        date: "2026-12-17",
+        notes: ["最初の条件選びを、1つずつ選ぶ形にしました"],
+        notesEn: ["Initial trip settings now appear one question at a time"]
+      },
       {
         build: "20261216-14",
         date: "2026-12-17",
