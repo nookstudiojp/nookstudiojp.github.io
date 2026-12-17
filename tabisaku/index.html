@@ -332,7 +332,17 @@
     }
 
     .setup-summary { margin: .4rem 0; color: var(--muted); font-size: .85rem; }
-    .setup-reopen { display: block; max-width: 100%; min-height: 44px; margin: .4rem 0 .9rem; text-align: start; }
+    .setup-summary-bar { display: flex; align-items: center; gap: .4rem; margin: .4rem 0 .9rem; }
+    .setup-summary-bar .setup-summary { flex: 1; min-width: 0; margin: 0; }
+    .setup-reopen { flex: none; min-height: 44px; padding-inline: .5rem; white-space: nowrap; }
+    @media (max-width: 480px) {
+      .setup-summary-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+      .setup-summary-bar .setup-summary { display: contents; }
+      #setup-summary-profile, #setup-summary-route { min-width: 0; color: var(--muted); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #setup-summary-route { grid-column: 1 / -1; grid-row: 2; }
+      .setup-reopen { grid-column: 2; grid-row: 1; }
+      .setup-summary-divider { display: none; }
+    }
     .setup-dialog {
       width: min(29rem, calc(100% - 2rem));
       max-height: calc(100% - 2rem);
@@ -397,9 +407,12 @@
             <span class="section-label" aria-hidden="true" data-en="SETUP">条件</span>
             <h2 class="panel-title" id="form-title" data-en="Trip setup">旅の条件</h2>
           </div>
-          <p class="setup-summary" id="setup-summary">現在：指定なし／1人／30代</p>
-          <button class="alternative-button setup-reopen" id="setup-reopen" type="button" aria-haspopup="dialog" data-en="Change style, group size and age">スタイル・人数・年代を選び直す</button>
-          <p class="setup-summary" data-en="Presets like Couple and Student set trip preferences for you.">カップルや学生など、旅のスタイルに合わせて条件をまとめて設定できます。</p>
+          <div class="setup-summary-bar">
+            <p class="setup-summary" id="setup-summary" aria-live="polite">
+              <span id="setup-summary-profile">指定なし／1人／30代</span><span class="setup-summary-divider">／</span><span id="setup-summary-route">JR三ノ宮駅 → JR三ノ宮駅</span>
+            </p>
+            <button class="alternative-button setup-reopen" id="setup-reopen" type="button" aria-haspopup="dialog" data-en="Change">選び直す</button>
+          </div>
           <input type="hidden" name="persona" value="none">
           <input type="hidden" name="people" value="1">
           <label class="required-spot" for="budget"><span data-en="Budget">予算</span>
@@ -414,6 +427,7 @@
             <span id="budget-note" data-en="Admission per stop (regular rates). Unknown fees remain eligible; special rates, food and transport are extra.">1か所ごとの通常入場料の目安。料金未設定も候補に残ります。特別料金・飲食・交通費は別です。</span>
           </label>
           <dl class="area"><dt data-en="Area">エリア</dt><dd data-en="Kobe / Sannomiya">神戸・三宮周辺</dd></dl>
+          <div hidden>
           <label class="required-spot" for="station"><span id="start-station-label" data-en="Start station">出発駅</span>
             <select id="station" name="station">
               <option value="sannomiya" selected data-en="Sannomiya Station">三宮駅</option>
@@ -430,6 +444,16 @@
             </select>
           </label>
           <div class="choices station-lines" id="returnLine-options" role="group" aria-labelledby="return-station-label"></div>
+            <select name="age" id="age">
+              <option value="10" data-en="Teens">10代</option>
+              <option value="20" data-en="20s">20代</option>
+              <option value="30" selected data-en="30s">30代</option>
+              <option value="40" data-en="40s">40代</option>
+              <option value="50" data-en="50s">50代</option>
+              <option value="60" data-en="60s">60代</option>
+              <option value="70" data-en="70s">70代</option>
+            </select>
+          </div>
           <div class="start-field">
             <label for="departure" data-en="Start time">出発時刻</label>
             <div class="departure-controls">
@@ -485,7 +509,7 @@
             <span><span id="rain-label" data-en="Rain-day mode">雨の日モード</span><small id="rain-help" data-en="Prioritizes indoor spots">屋内のスポットを優先します</small></span>
           </label>
           <details class="advanced-conditions" id="advanced-conditions">
-            <summary><span class="advanced-conditions-copy"><span data-en="More settings (age, must-visit spots, etc.)">もっと細かく設定する（年齢・行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／年齢 30代／余裕10分／行きたい場所なし</small></span></summary>
+            <summary><span class="advanced-conditions-copy"><span data-en="More settings (must-visit spots, etc.)">もっと細かく設定する（行きたい場所など）</span><small class="advanced-conditions-current" id="advanced-conditions-current">現在：子供なし／ペース標準／余裕10分／行きたい場所なし</small></span></summary>
             <label class="kids-toggle"><input type="checkbox" name="kids" id="kids" role="switch" value="1"><span class="kids-switch" aria-hidden="true"></span><span data-en="With kids">子供連れ</span></label>
           <fieldset>
             <legend data-en="Pace">ペース</legend>
@@ -495,17 +519,6 @@
               <label class="choice"><input type="radio" name="pace" value="みっちり"><span data-en="Packed">みっちり</span></label>
             </div>
           </fieldset>
-          <label class="required-spot" for="age"><span data-en="Age">年齢</span>
-            <select name="age" id="age">
-              <option value="10" data-en="Teens">10代</option>
-              <option value="20" data-en="20s">20代</option>
-              <option value="30" selected data-en="30s">30代</option>
-              <option value="40" data-en="40s">40代</option>
-              <option value="50" data-en="50s">50代</option>
-              <option value="60" data-en="60s">60代</option>
-              <option value="70" data-en="70s">70代</option>
-            </select>
-          </label>
           <fieldset>
             <legend data-en="Time to spare at the station">駅に戻ってから残す時間</legend>
             <div class="choices choices--pace">
@@ -1129,13 +1142,18 @@
       const setupParts = [tr(...styleLabel), peopleLabel(Number(data.get("people"))), ageLabel(age, "")];
       const origin = resolveStation(data.get("station"), data.get("startLine"));
       const destination = resolveStation(data.get("returnStation"), data.get("returnLine"));
-      setupParts.push(spotLabel(origin) + " → " + spotLabel(destination));
-      element("setup-summary").textContent = tr("現在：", "Current: ") + setupParts.join(tr("／", " / "));
+      const separator = tr("／", " / ");
+      const profile = setupParts.join(separator);
+      const stationLabel = station => tr(spotLabel(station), station.nameEn.replace(/ Station$/, " Sta."));
+      const route = stationLabel(origin) + " → " + stationLabel(destination);
+      element("setup-summary-profile").textContent = profile;
+      element("setup-summary-route").textContent = route;
+      element("setup-summary").title = profile + separator + route;
+      element("setup-summary").querySelector(".setup-summary-divider").textContent = separator;
       const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
       const parts = [
         data.get("kids") === "1" ? tr("子供連れ", "With kids") : tr("子供なし", "No kids"),
         tr("ペース", "Pace: ") + paceLabel,
-        ageLabel(age),
         tr("余裕", "Reserve: ") + data.get("returnBuffer") + tr("分", " min"),
         tr("行きたい場所", "Must-visit: ") + pinLabel
       ];
@@ -2214,7 +2232,7 @@
     updateLanguage();
     const linkedExclusions = applyLinkedConditions(params);
     const restored = new FormData(form);
-    const advancedDefaults = { kids: null, pace: "標準", age: "30", returnBuffer: "10", requiredSpot: "" };
+    const advancedDefaults = { kids: null, pace: "標準", returnBuffer: "10", requiredSpot: "" };
     element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
     updateAdvancedSummary();
     const linkedPlanKeys = ["departure", "hours", "mood", "pace", "age", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "startLine", "returnLine", "spot", "exclude", "rain"];
@@ -2232,8 +2250,14 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-15";
+    const BUILD_ID = "20261216-16";
     const updateHistory = [
+      {
+        build: "20261216-16",
+        date: "2026-12-17",
+        notes: ["選んだ旅の条件は、画面上部にまとめて表示するようにしました"],
+        notesEn: ["Your selected trip settings now appear together at the top"]
+      },
       {
         build: "20261216-15",
         date: "2026-12-17",
