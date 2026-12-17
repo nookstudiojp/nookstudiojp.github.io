@@ -369,6 +369,14 @@
     #setup-dialog .setup-step .choice > span { min-height: 44px; }
     #setup-dialog .setup-navigation { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: .8rem; }
     #setup-dialog .setup-navigation button { font-size: .8rem; }
+    .pin-picker-head { display: flex; justify-content: space-between; gap: .5rem; margin: .4rem 0; }
+    #pin-count { white-space: nowrap; }
+    .pin-chips { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; }
+    .pin-chips button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+    #selected-spots button, .pin-chips button[aria-pressed="true"] { background: #C5F631; color: var(--ink); }
+    .pin-chips button:disabled { opacity: .55; }
+    #spot-options { max-height: 13rem; overflow: auto; }
+    #spot-search { width: 100%; min-height: 44px; padding: .55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
     .setup-progress { display: grid; gap: .3rem; margin: .65rem 0; font-size: .8rem; }
     .setup-progress progress { width: 100%; height: 4px; appearance: none; border: 0; background: var(--wash); color: #C5F631; }
     .setup-progress progress::-webkit-progress-bar { background: var(--wash); }
@@ -527,9 +535,13 @@
               <label class="choice"><input type="radio" name="returnBuffer" value="20"><span><span>20<span data-en=" min">分</span></span></span></label>
             </div>
           </fieldset>
-          <label class="required-spot" for="required-spot"><span data-en="Must-visit spot (optional)">必ず行きたい場所（任意）</span>
-            <select id="required-spot" name="requiredSpot"><option value="" data-en="None">指定なし</option></select>
-          </label>
+          <fieldset>
+            <legend data-en="Must-include places (up to 3)">必ず行きたい場所（任意）</legend>
+            <div class="pin-picker-head"><div class="pin-chips" id="selected-spots"></div><output id="pin-count" aria-live="polite">0 / 3</output></div>
+            <label class="required-spot"><span data-en="Search places">場所を検索</span><input type="search" id="spot-search"></label>
+            <div class="pin-chips" id="spot-options" role="group"></div>
+            <p class="note" id="pin-limit" hidden data-en="You can select up to 3 places.">最大3か所まで選べます</p>
+          </fieldset>
           </details>
           <button class="primary" type="submit" data-en="Build plan">プランを作る</button>
           <a class="discovery-link" href="https://koko-iko-go.base44.app/nearby" target="_blank" rel="noopener noreferrer" data-en="Find spots on Koko-Iko ↗">近くの候補をココイコで探す ↗</a>
@@ -929,6 +941,34 @@
         : popularity + (matchesMood ? 8 : 0) + rainBonus;
     }
 
+    const maxRequiredSpots = 3;
+
+    function buildPinnedPlan(limit, start, mood, pace, excluded, requiredSpots, returnBuffer, people, kids, budget, originStation, speed, returnStation, rain) {
+      if (requiredSpots.length <= 1) {
+        return buildPlan(limit, start, mood, pace, excluded, requiredSpots[0] ?? null,
+          returnBuffer, people, kids, budget, originStation, speed, returnStation, rain);
+      }
+      if (requiredSpots.some(spot => (kids && spot.kidOk === false) || !fitsBudget(spot, budget))) return { issue: true };
+      const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
+      const planningLimit = Math.min(limit - returnBuffer, paceLimit);
+      const options = { planningLimit, start, requiredSpots, originStation, returnStation, people, kids, speed };
+      let orders = [[]];
+      for (const spot of requiredSpots) {
+        const visit = { type: "visit", spot, minutes: groupVisitMinutes(spot, people) };
+        orders = orders.flatMap(order => Array.from({ length: order.length + 1 },
+          (_, index) => [...order.slice(0, index), visit, ...order.slice(index)]));
+      }
+      let plan = null;
+      for (const order of orders) {
+        const candidate = recalculateVisits(order, options);
+        if (candidate && (!plan || candidate.total < plan.total)) plan = candidate;
+      }
+      if (!plan) return { issue: true };
+      const remaining = new Set(spots.filter(spot => !requiredSpots.includes(spot) &&
+        !excluded.has(spot.name) && (!kids || spot.kidOk !== false) && fitsBudget(spot, budget)));
+      return fillPlanGaps(plan, remaining, { ...options, mood, pace, requiredSpot: requiredSpots, rain });
+    }
+
     function buildPlan(limit, start, mood, pace = "標準", excluded = new Set(), requiredSpot = null, returnBuffer = 0, people = 1, kids = false, budget = "none", originStation = station, speed = "normal", returnStation = originStation, rain = false) {
       const returnLimit = limit - returnBuffer;
       const paceLimit = pace === "ゆったり" ? Math.floor(limit * 4 / 5) : limit;
@@ -1020,39 +1060,44 @@
       });
     }
 
+    function recalculateVisits(candidateVisits, { planningLimit, start, requiredSpots, originStation, returnStation, people, kids, speed }) {
+      const legs = [];
+      let current = originStation;
+      let elapsed = 0;
+
+      for (const visit of candidateVisits) {
+        const { spot, minutes } = visit;
+        const travel = groupTravelMinutes(current, spot, people, kids, speed);
+        const arrival = start + elapsed + travel;
+        // As in the initial plan, only the required stop may wait for opening.
+        const wait = requiredSpots.includes(spot) ? Math.max(0, (spot.open ?? arrival) - arrival) : 0;
+        const visitStart = arrival + wait;
+        if (spot.open !== null && (visitStart < spot.open || visitStart >= 1440 ||
+            visitStart + minutes > spot.close)) return null;
+
+        elapsed += travel + wait + minutes;
+        if (elapsed > planningLimit) return null;
+        legs.push({ type: "travel", from: current, to: spot, minutes: travel });
+        if (wait > 0) legs.push({ type: "wait", minutes: wait });
+        legs.push(visit);
+        current = spot;
+      }
+
+      const back = groupTravelMinutes(current, returnStation, people, kids, speed);
+      if (elapsed + back > planningLimit) return null;
+      legs.push({ type: "travel", from: current, to: returnStation, minutes: back });
+      return { legs, total: elapsed + back };
+    }
+
     function fillPlanGaps(plan, remaining, {
       planningLimit, start, mood, pace, requiredSpot, originStation, returnStation, people, kids, speed, rain
     }) {
       const visits = plan.legs.filter(leg => leg.type === "visit");
 
-      function recalculate(candidateVisits) {
-        const legs = [];
-        let current = originStation;
-        let elapsed = 0;
-
-        for (const visit of candidateVisits) {
-          const { spot, minutes } = visit;
-          const travel = groupTravelMinutes(current, spot, people, kids, speed);
-          const arrival = start + elapsed + travel;
-          // As in the initial plan, only the required stop may wait for opening.
-          const wait = spot === requiredSpot ? Math.max(0, (spot.open ?? arrival) - arrival) : 0;
-          const visitStart = arrival + wait;
-          if (spot.open !== null && (visitStart < spot.open || visitStart >= 1440 ||
-              visitStart + minutes > spot.close)) return null;
-
-          elapsed += travel + wait + minutes;
-          if (elapsed > planningLimit) return null;
-          legs.push({ type: "travel", from: current, to: spot, minutes: travel });
-          if (wait > 0) legs.push({ type: "wait", minutes: wait });
-          legs.push(visit);
-          current = spot;
-        }
-
-        const back = groupTravelMinutes(current, returnStation, people, kids, speed);
-        if (elapsed + back > planningLimit) return null;
-        legs.push({ type: "travel", from: current, to: returnStation, minutes: back });
-        return { legs, total: elapsed + back };
-      }
+      const recalculate = candidate => recalculateVisits(candidate, {
+        planningLimit, start, requiredSpots: Array.isArray(requiredSpot) ? requiredSpot : [requiredSpot],
+        originStation, returnStation, people, kids, speed
+      });
 
       function bestInsertion(reductions) {
         let best = null;
@@ -1108,7 +1153,9 @@
     const excludedPanel = element("excluded-spots");
     const emptyPlan = element("empty-plan");
     const excluded = new Set();
-    const pinSelect = element("required-spot");
+    let requiredNames = [];
+    const spotSearch = element("spot-search");
+    spotSearch.addEventListener("input", renderPinPicker);
     const pinNotice = element("pin-notice");
     const shareStatus = element("share-status");
     const shareField = element("share-url");
@@ -1150,7 +1197,7 @@
       element("setup-summary-route").textContent = route;
       element("setup-summary").title = profile + separator + route;
       element("setup-summary").querySelector(".setup-summary-divider").textContent = separator;
-      const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
+      const pinLabel = requiredNames.length ? tr(requiredNames.length + "か所", String(requiredNames.length)) : tr("なし", "None");
       const parts = [
         data.get("kids") === "1" ? tr("子供連れ", "With kids") : tr("子供なし", "No kids"),
         tr("ペース", "Pace: ") + paceLabel,
@@ -1179,23 +1226,64 @@
       element("spot-handoff").textContent = tr(
         "リンクのスポットは対象外です。候補から別の場所を選べます。",
         "This linked spot is unavailable. Choose another from the list.");
-      for (const option of pinSelect.options) {
-        if (option.value) option.textContent = spotLabel(spotByName.get(option.value));
-      }
+      renderPinPicker();
       updateAdvancedSummary();
     }
 
-    for (const spot of spots) {
-      const option = document.createElement("option");
-      option.value = spot.name;
-      option.textContent = spot.name;
-      pinSelect.append(option);
+    function spotSearchKey(value) {
+      return value.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
     }
-    function readLinkedSpot(params) {
-      const name = params.get("spot");
-      if (!name?.trim()) return null;
-      const key = value => value.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
-      return spots.find(spot => key(spot.name) === key(name))?.name ?? "";
+
+    function toggleRequiredName(name) {
+      if (requiredNames.includes(name)) requiredNames = requiredNames.filter(selected => selected !== name);
+      else if (requiredNames.length < maxRequiredSpots) requiredNames = [...requiredNames, name];
+    }
+
+    function renderPinPicker() {
+      const focused = document.activeElement;
+      const focusName = focused?.dataset.pinName;
+      const atLimit = requiredNames.length >= maxRequiredSpots;
+      const query = spotSearchKey(spotSearch.value);
+      function chip(spot, removable) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "spot-action";
+        button.dataset.pinName = spot.name;
+        const selected = requiredNames.includes(spot.name);
+        button.textContent = spotLabel(spot) + (removable ? " ×" : "");
+        if (removable) button.setAttribute("aria-label", tr(spot.name + "の選択を解除", "Deselect " + spot.nameEn));
+        else button.setAttribute("aria-pressed", String(selected));
+        button.disabled = atLimit && !selected;
+        button.addEventListener("click", () => {
+          toggleRequiredName(spot.name);
+          renderPinPicker();
+          updateAdvancedSummary();
+        });
+        return button;
+      }
+      const selectedContainer = element("selected-spots");
+      const optionsContainer = element("spot-options");
+      const fromSelected = selectedContainer.contains(focused);
+      const selected = requiredNames.map(name => chip(spotByName.get(name), true));
+      const matching = spots.filter(spot => [spot.name, spot.nameEn].some(label => spotSearchKey(label).includes(query)));
+      const options = matching.map(spot => chip(spot, false));
+      selectedContainer.replaceChildren(...selected);
+      optionsContainer.setAttribute("aria-label", tr("必ず行きたい場所の候補", "Must-include place options"));
+      optionsContainer.replaceChildren(...options);
+      if (focusName) {
+        const chips = fromSelected ? [...selected, ...options] : [...options, ...selected];
+        (chips.find(button => button.dataset.pinName === focusName && !button.disabled) ?? spotSearch).focus();
+      }
+      element("pin-count").textContent = requiredNames.length + " / " + maxRequiredSpots;
+      element("pin-limit").hidden = !atLimit;
+    }
+
+    function readLinkedSpots(params) {
+      const value = params.get("spot");
+      if (!value?.trim()) return { names: [], unavailable: false };
+      const names = value.split(",").map(name => spots.find(spot => spotSearchKey(spot.name) === spotSearchKey(name))?.name);
+      const unique = [...new Set(names.filter(Boolean))];
+      return { names: unique.slice(0, maxRequiredSpots), unavailable: names.includes(undefined) || unique.length > maxRequiredSpots };
     }
 
     let activeConditions;
@@ -1246,7 +1334,7 @@
 
     function makeShareUrl(locationHref, conditions, exclusions) {
       const url = new URL(locationHref);
-      const { start, hours, mood, pace, returnBuffer, requiredName, people, persona, kids, budget, stationId, age, returnStationId = stationId, rain, startLine, returnLine } = conditions;
+      const { start, hours, mood, pace, returnBuffer, requiredNames, people, persona, kids, budget, stationId, age, returnStationId = stationId, rain, startLine, returnLine } = conditions;
       url.search = new URLSearchParams({
         departure: clockParts(start).time, hours, mood, pace, age: ageFactors.has(age) ? age : "30", returnBuffer, people, persona, kids: kids ? "1" : "0", budget: budget ?? "none", station: stationOptions.includes(stationId) ? stationId : "sannomiya", lang: language
       }).toString();
@@ -1256,7 +1344,7 @@
       if (startLine && startLine !== "jr") url.searchParams.set("startLine", startLine);
       if (returnLine && returnLine !== "jr") url.searchParams.set("returnLine", returnLine);
       if (rain) url.searchParams.set("rain", "1");
-      if (requiredName) url.searchParams.set("spot", requiredName);
+      if (requiredNames.length) url.searchParams.set("spot", requiredNames.join(","));
       for (const name of exclusions) url.searchParams.append("exclude", name);
       url.hash = "result";
       return url.href;
@@ -1316,13 +1404,10 @@
       element("returnStation").value = stationOptions.includes(linkedReturn) ? linkedReturn : element("station").value;
       renderStationLines("startLine", element("station").value, params.get("startLine"));
       renderStationLines("returnLine", element("returnStation").value, params.get("returnLine"));
-      const linkedSpot = readLinkedSpot(params);
-      if (linkedSpot) {
-        pinSelect.value = linkedSpot;
-      } else if (linkedSpot === "") {
-        const notice = element("spot-handoff");
-        notice.hidden = false;
-      }
+      const linkedSpots = readLinkedSpots(params);
+      requiredNames = linkedSpots.names;
+      renderPinPicker();
+      element("spot-handoff").hidden = !linkedSpots.unavailable;
       return params.getAll("exclude").filter(name => spots.some(spot => spot.name === name));
     }
 
@@ -1348,7 +1433,7 @@
     function appendVisitReason(row, spot, mood, isRequired) {
       let reason;
       if (isRequired) {
-        reason = tr("必ず行きたい場所に指定されています", "You marked this as a must-visit");
+        reason = tr("必ず行きたい場所として入れました", "Included as a must-visit place.");
       } else if (spot.category === mood) {
         reason = tr("「" + mood + "」の気分に合います", "Matches your “" + categoriesEn[mood] + "” mood");
       } else if (spot.popularity >= 4) {
@@ -1402,9 +1487,11 @@
     }
 
     function setRequiredSpot(name) {
-      pinSelect.value = name;
+      requiredNames = activeConditions.requiredNames;
+      toggleRequiredName(name);
       excluded.delete(name);
-      activeConditions.requiredName = name;
+      activeConditions.requiredNames = requiredNames;
+      renderPinPicker();
       updateAdvancedSummary();
     }
 
@@ -1474,8 +1561,8 @@
       for (const name of linkedExclusions) excluded.add(name);
       const persona = data.get("persona");
       nextConditions.persona = personaPresets.has(persona) ? persona : "none";
-      nextConditions.requiredName = data.get("requiredSpot") ?? "";
-      excluded.delete(nextConditions.requiredName);
+      nextConditions.requiredNames = requiredNames;
+      for (const name of requiredNames) excluded.delete(name);
       activeConditions = nextConditions;
       render(activeConditions);
     }
@@ -1544,18 +1631,32 @@
         : tr(origin.displayName + " 発 → " + destination.displayName + " 着", origin.nameEn + " → " + destination.nameEn);
     }
 
-    function render({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId, rain = false, startLine, returnLine }) {
+    function render({ hours, mood, pace, start, requiredNames, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId, rain = false, startLine, returnLine }) {
       const station = resolveStation(stationId, startLine);
       const returnStation = resolveStation(returnStationId, returnLine);
       const limit = hours * 60;
-      const requiredSpot = spots.find(spot => spot.name === requiredName);
-      const planned = buildPlan(limit, start, mood, pace, excluded, requiredSpot, returnBuffer, people, kids, budget, station, age, returnStation, rain);
-      const { legs, total } = planned.issue ? buildPlan(limit, start, mood, pace, excluded, null, returnBuffer, people, kids, budget, station, age, returnStation, rain) : planned;
-      pinNotice.hidden = !requiredSpot;
-      pinNotice.textContent = planned.issue
-        ? tr("固定できませんでした：" + requiredName + "は" + planned.issue + "。固定なしのプランを表示しています。",
-          pinIssueEn(planned.issue, requiredSpot, start, limit, returnBuffer) + " Showing a plan without the pin.")
-        : requiredSpot ? tr("ここは行く：", "Pinned: ") + spotLabel(requiredSpot) : "";
+      const requiredSpots = requiredNames.map(name => spotByName.get(name));
+      const planned = buildPinnedPlan(limit, start, mood, pace, excluded, requiredSpots, returnBuffer, people, kids, budget, station, age, returnStation, rain);
+      if (planned.issue) {
+        result.hidden = true;
+        error.hidden = false;
+        errorMessage = [
+          "選んだ場所がすべて入るプランを作れませんでした。空き時間を長くするか、場所を減らしてください",
+          "No plan fits all your must-visit places. Allow more time or select fewer places."
+        ];
+        if (typeof planned.issue === "string") {
+          const spot = requiredSpots[0];
+          errorMessage[0] += "。" + spot.name + "：" + planned.issue + "。";
+          errorMessage[1] += " " + pinIssueEn(planned.issue, spot, start, limit, returnBuffer);
+        }
+        error.textContent = tr(...errorMessage);
+        announcement.textContent = error.textContent;
+        return;
+      }
+      const { legs, total } = planned;
+      pinNotice.hidden = !requiredSpots.length;
+      pinNotice.textContent = requiredSpots.length
+        ? tr("ここは行く：", "Pinned: ") + requiredSpots.map(spotLabel).join(tr("、", ", ")) : "";
       const lastLeg = legs.at(-1);
       // Verify the full rendered itinerary, including the last leg, before displaying it.
       if (!Number.isInteger(total) || total > limit - returnBuffer || total < 0 || (legs.length > 0 && lastLeg.to !== returnStation)) {
@@ -1582,16 +1683,17 @@
           const label = spotLabel(leg.spot);
           const meta = tr(zone + "ゾーン ・ " + category, zonesEn[zone] + " · " + categoriesEn[category]);
           const row = makeStep("visit", at, label, meta + hoursLabel, leg.minutes);
-          appendVisitReason(row, leg.spot, mood, name === requiredName && !planned.issue);
+          appendVisitReason(row, leg.spot, mood, requiredNames.includes(name));
           const actions = row.querySelector(".step-content");
-          if (name === requiredName && !planned.issue) {
+          if (requiredNames.includes(name)) {
             const state = document.createElement("span");
             state.className = "pin-state";
             state.textContent = tr("固定中", "Pinned");
-            actions.append(state, makeSpotAction(tr("固定を解除", "Unpin"), name, () => setRequiredSpot(""), tr(name + "の固定を解除", "Unpin " + label)));
+            actions.append(state, makeSpotAction(tr("固定を解除", "Unpin"), name, setRequiredSpot, tr(name + "の固定を解除", "Unpin " + label)));
           } else {
-            actions.append(
-              makeSpotAction(tr("ここは行く", "Pin"), name, setRequiredSpot, tr(name + "を固定", "Pin " + label)),
+            const pin = makeSpotAction(tr("ここは行く", "Pin"), name, setRequiredSpot, tr(name + "を固定", "Pin " + label));
+            pin.disabled = requiredNames.length >= maxRequiredSpots;
+            actions.append(pin,
               makeSpotAction(tr("外す", "Remove"), name, spot => excluded.add(spot), tr(name + "を外す", "Remove " + label))
             );
           }
@@ -1615,6 +1717,8 @@
       setMinutes(element("spare"), limit - total);
       element("admission-estimate").textContent = admissionEstimate(legs, people);
       primaryLegs = legs;
+      availableAlternative = buildAlternativePlan(activeConditions, primaryLegs, excluded);
+      alternativeButton.hidden = !availableAlternative;
       timeline.replaceChildren(...rows);
       timeline.hidden = legs.length === 0;
       renderReturnGuidance("timeline-guidance", station, returnStation, legs.length > 0);
@@ -1635,29 +1739,30 @@
         "Itinerary updated. Total: " + total + " min. Return: " + finish.time + (finish.nextDay ? " the next day." : "."));
     }
 
-    function buildAlternativePlan({ hours, mood, pace, start, requiredName, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId, rain = false, startLine, returnLine }, primaryLegs, removed) {
+    function buildAlternativePlan({ hours, mood, pace, start, requiredNames, returnBuffer, people, kids, budget, stationId, age = "30", returnStationId = stationId, rain = false, startLine, returnLine }, primaryLegs, removed) {
       const station = resolveStation(stationId, startLine);
       const returnStation = resolveStation(returnStationId, returnLine);
       const limit = hours * 60;
-      const requiredSpot = spots.find(spot => spot.name === requiredName);
+      const requiredSpots = requiredNames.map(name => spotByName.get(name));
       const unavailable = new Set(removed);
       for (const leg of primaryLegs) {
-        if (leg.type === "visit" && leg.spot !== requiredSpot) unavailable.add(leg.spot.name);
+        if (leg.type === "visit" && !requiredSpots.includes(leg.spot)) unavailable.add(leg.spot.name);
       }
-      if (requiredSpot) unavailable.delete(requiredSpot.name);
-      const plan = buildPlan(limit, start, mood, pace, unavailable, requiredSpot, returnBuffer, people, kids, budget, station, age, returnStation, rain);
+      for (const spot of requiredSpots) unavailable.delete(spot.name);
+      const plan = buildPinnedPlan(limit, start, mood, pace, unavailable, requiredSpots, returnBuffer, people, kids, budget, station, age, returnStation, rain);
       if (plan.issue) return null;
       const visits = plan.legs.filter(leg => leg.type === "visit");
       // A pin alone is not a different itinerary when it already appears in plan 1.
       const primaryNames = new Set(primaryLegs.filter(leg => leg.type === "visit").map(leg => leg.spot.name));
       if (!visits.some(leg => !primaryNames.has(leg.spot.name))) return null;
-      if (requiredSpot && !visits.some(leg => leg.spot === requiredSpot)) return null;
+      if (!requiredSpots.every(spot => visits.some(leg => leg.spot === spot))) return null;
       if (!Number.isInteger(plan.total) || plan.total < 0 || plan.total > limit - returnBuffer ||
           plan.legs.at(-1)?.to !== returnStation) return null;
       return plan;
     }
 
     let primaryLegs = [];
+    let availableAlternative = null;
     const alternative = element("alternative");
     const alternativeButton = element("show-alternative");
 
@@ -1670,7 +1775,7 @@
       const station = resolveStation(activeConditions.stationId, activeConditions.startLine);
       const returnStation = resolveStation(activeConditions.returnStationId ?? activeConditions.stationId, activeConditions.returnLine);
       element("alternative-station").textContent = stationRoundTripLabel(station, returnStation);
-      const plan = buildAlternativePlan(activeConditions, primaryLegs, excluded);
+      const plan = availableAlternative;
       const summary = element("alternative-summary");
       const list = element("alternative-timeline");
       const notice = element("alternative-empty");
@@ -1704,8 +1809,8 @@
           const hoursLabel = open === null ? "" : tr(" ・ ", " · ") + formatHours(open) + "-" + formatHours(close);
           const meta = tr(zone + "ゾーン ・ " + category, zonesEn[zone] + " · " + categoriesEn[category]);
           row = makeStep("visit", at, spotLabel(leg.spot), meta + hoursLabel, leg.minutes);
-          appendVisitReason(row, leg.spot, activeConditions.mood, name === activeConditions.requiredName);
-          if (name === activeConditions.requiredName) {
+          appendVisitReason(row, leg.spot, activeConditions.mood, activeConditions.requiredNames.includes(name));
+          if (activeConditions.requiredNames.includes(name)) {
             const state = document.createElement("span");
             state.className = "pin-state";
             state.textContent = tr("固定中", "Pinned");
@@ -2232,8 +2337,8 @@
     updateLanguage();
     const linkedExclusions = applyLinkedConditions(params);
     const restored = new FormData(form);
-    const advancedDefaults = { kids: null, pace: "標準", returnBuffer: "10", requiredSpot: "" };
-    element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
+    const advancedDefaults = { kids: null, pace: "標準", returnBuffer: "10" };
+    element("advanced-conditions").open = requiredNames.length > 0 || Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
     updateAdvancedSummary();
     const linkedPlanKeys = ["departure", "hours", "mood", "pace", "age", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "startLine", "returnLine", "spot", "exclude", "rain"];
     const isLinkedPlan = window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key));
@@ -2250,8 +2355,14 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-16";
+    const BUILD_ID = "20261216-17";
     const updateHistory = [
+      {
+        build: "20261216-17",
+        date: "2026-12-17",
+        notes: ["必ず行きたい場所を、複数選べるようにしました"],
+        notesEn: ["You can now select multiple must-visit places"]
+      },
       {
         build: "20261216-16",
         date: "2026-12-17",
