@@ -350,6 +350,8 @@
     .setup-close { min-width: 2.75rem; min-height: 2.75rem; font-size: .85rem; }
     .setup-dialog .note { margin: .25rem 0 1rem; padding-bottom: .35rem; }
     .setup-dialog .choice > span { font-size: 1rem; }
+    #setup-dialog .station-lines { margin-bottom: 0; }
+    #setup-dialog .station-lines .choice > span { min-height: 44px; }
     .setup-actions button { min-height: 44px; }
     .setup-actions { display: grid; gap: .6rem; }
     .spot-action:hover, .alternative-button:hover { background: var(--soft-accent); }
@@ -654,6 +656,30 @@
           <label class="choice"><input type="radio" name="setup-age" value="60"><span data-en="60s">60代</span></label>
           <label class="choice"><input type="radio" name="setup-age" value="70"><span data-en="70s">70代</span></label>
         </div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Start station">出発駅</legend>
+        <div class="choices station-lines" id="setup-station-options">
+          <label class="choice"><input type="radio" name="setup-station" value="sannomiya" checked><span data-en="Sannomiya">三宮</span></label>
+          <label class="choice"><input type="radio" name="setup-station" value="motomachi"><span data-en="Motomachi">元町</span></label>
+          <label class="choice"><input type="radio" name="setup-station" value="kobe"><span data-en="Kobe">神戸</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Railway (start)">出発駅の鉄道会社</legend>
+        <div class="choices station-lines" id="setup-startLine-options"></div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="End station">帰着駅</legend>
+        <div class="choices station-lines" id="setup-returnStation-options">
+          <label class="choice"><input type="radio" name="setup-returnStation" value="sannomiya" checked><span data-en="Sannomiya">三宮</span></label>
+          <label class="choice"><input type="radio" name="setup-returnStation" value="motomachi"><span data-en="Motomachi">元町</span></label>
+          <label class="choice"><input type="radio" name="setup-returnStation" value="kobe"><span data-en="Kobe">神戸</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Railway (end)">帰着駅の鉄道会社</legend>
+        <div class="choices station-lines" id="setup-returnLine-options"></div>
       </fieldset>
       <div class="setup-actions">
         <button class="primary" type="submit" data-en="Start with these settings">この条件ではじめる</button>
@@ -1079,6 +1105,9 @@
       const age = element("age").value;
       const styleLabel = setupStyleLabels.get(data.get("persona")) ?? setupStyleLabels.get("none");
       const setupParts = [tr(...styleLabel), peopleLabel(Number(data.get("people"))), ageLabel(age, "")];
+      const origin = resolveStation(data.get("station"), data.get("startLine"));
+      const destination = resolveStation(data.get("returnStation"), data.get("returnLine"));
+      setupParts.push(spotLabel(origin) + " → " + spotLabel(destination));
       element("setup-summary").textContent = tr("現在：", "Current: ") + setupParts.join(tr("／", " / "));
       const pinLabel = pinSelect.value ? spotLabel(spotByName.get(pinSelect.value)) : tr("なし", "None");
       const parts = [
@@ -1994,6 +2023,9 @@
     const setupAge = setupForm.elements.namedItem("setup-age");
     let setupOpening = null;
     let setupManualPeople = false;
+    let setupManualReturn = false;
+    const setupStation = setupForm.elements.namedItem("setup-station");
+    const setupReturnStation = setupForm.elements.namedItem("setup-returnStation");
 
     function readSetup() {
       try {
@@ -2012,12 +2044,16 @@
       }
     }
 
-    function applySetup({ persona, people, age }) {
+    function applySetup({ persona, people, age, station, startLine, returnStation, returnLine }) {
       applyPersona(persona);
       if (peopleOptions.includes(Number(people))) {
         form.elements.namedItem("people").value = String(people);
       }
       if (ageFactors.has(String(age))) element("age").value = String(age);
+      element("station").value = stationOptions.includes(station) ? station : "sannomiya";
+      element("returnStation").value = stationOptions.includes(returnStation) ? returnStation : element("station").value;
+      renderStationLines("startLine", element("station").value, startLine);
+      renderStationLines("returnLine", element("returnStation").value, returnLine);
       updateAdvancedSummary();
     }
 
@@ -2026,6 +2062,12 @@
       setupPersona.value = form.elements.namedItem("persona").value;
       setupPeople.value = form.elements.namedItem("people").value;
       setupAge.value = element("age").value;
+      const current = new FormData(form);
+      setupStation.value = current.get("station");
+      setupReturnStation.value = current.get("returnStation");
+      renderStationLines("setup-startLine", setupStation.value, current.get("startLine"));
+      renderStationLines("setup-returnLine", setupReturnStation.value, current.get("returnLine"));
+      setupManualReturn = false;
       setupManualPeople = false;
       setupOpening = {
         firstVisit,
@@ -2042,6 +2084,17 @@
 
     setupReopen.addEventListener("click", () => openSetup());
     setupForm.addEventListener("change", event => {
+      if (event.target.name === "setup-station") {
+        renderStationLines("setup-startLine", setupStation.value, "jr");
+        if (!setupManualReturn && setupReturnStation.value !== setupStation.value) {
+          setupReturnStation.value = setupStation.value;
+          renderStationLines("setup-returnLine", setupReturnStation.value, "jr");
+        }
+      }
+      if (event.target.name === "setup-returnStation") {
+        setupManualReturn = true;
+        renderStationLines("setup-returnLine", setupReturnStation.value, "jr");
+      }
       if (event.target.name === "setup-people") setupManualPeople = true;
       if (event.target.name === "setup-persona" && !setupManualPeople) {
         setupPeople.value = String(personaPresets.get(setupPersona.value)?.people ?? 1);
@@ -2049,7 +2102,12 @@
     });
     setupForm.addEventListener("submit", event => {
       event.preventDefault();
-      const values = { persona: setupPersona.value, people: setupPeople.value, age: setupAge.value };
+      const choices = new FormData(setupForm);
+      const values = {
+        persona: setupPersona.value, people: setupPeople.value, age: setupAge.value,
+        station: setupStation.value, startLine: choices.get("setup-startLine"),
+        returnStation: setupReturnStation.value, returnLine: choices.get("setup-returnLine")
+      };
       applySetup(values);
       saveSetup(values);
       setupDialog.close();
@@ -2085,7 +2143,7 @@
     const advancedDefaults = { kids: null, pace: "標準", age: "30", returnBuffer: "10", requiredSpot: "" };
     element("advanced-conditions").open = Object.entries(advancedDefaults).some(([name, value]) => restored.get(name) !== value);
     updateAdvancedSummary();
-    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "age", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "spot", "exclude", "rain"];
+    const linkedPlanKeys = ["departure", "hours", "mood", "pace", "age", "speed", "returnBuffer", "people", "persona", "kids", "budget", "station", "returnStation", "startLine", "returnLine", "spot", "exclude", "rain"];
     const isLinkedPlan = window.location.hash === "#result" || linkedPlanKeys.some(key => params.has(key));
     if (isLinkedPlan) {
       submitPlan(linkedExclusions);
@@ -2100,8 +2158,14 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-13";
+    const BUILD_ID = "20261216-14";
     const updateHistory = [
+      {
+        build: "20261216-14",
+        date: "2026-12-17",
+        notes: ["最初の画面で出発駅・帰着駅と鉄道会社を選べるようにしました"],
+        notesEn: ["You can now select departure and return stations and railway companies in the initial setup"]
+      },
       {
         build: "20261216-13",
         date: "2026-12-17",
