@@ -349,6 +349,13 @@
     .setup-actions button { min-height: 44px; }
     .setup-actions { display: grid; gap: .6rem; }
     .spot-action:hover, .alternative-button:hover { background: var(--soft-accent); }
+      .return-guidance {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
   </style>
 </head>
 <body>
@@ -530,6 +537,7 @@
           </div>
           <p class="pin-notice" id="pin-notice" role="status" hidden></p>
           <ol class="timeline" id="timeline"></ol>
+          <p class="return-guidance" id="timeline-guidance" hidden></p>
           <p class="empty-plan" id="empty-plan" hidden>今の条件で追加できるスポットがありません。</p>
           <div class="excluded-spots" id="excluded-spots" hidden></div>
           <div class="alternative-action">
@@ -551,6 +559,7 @@
             </div>
             <p class="empty-plan" id="alternative-empty" role="status" hidden>この条件では別のプランを作れません。</p>
             <ol class="timeline" id="alternative-timeline"></ol>
+            <p class="return-guidance" id="alternative-timeline-guidance" hidden></p>
           </section>
         </section>
         <noscript>プランを作るにはブラウザで JavaScript を有効にしてください。 <span lang="en">Enable JavaScript to build a plan.</span></noscript>
@@ -1349,6 +1358,37 @@
       return label + (omitted ? tr("（一部未確認）", " (some costs unconfirmed)") : "");
     }
 
+    function returnGuidance(origin, destination) {
+      const guidance = {
+        [stations.sannomiya.name]: [
+          "帰りは三宮駅着。JR・阪急・阪神・地下鉄が使えます。大阪方面・姫路方面どちらへも出られます",
+          "Ends at Sannomiya Station. JR, Hankyu, Hanshin and the subway are available, toward both Osaka and Himeji."
+        ],
+        [stations.motomachi.name]: [
+          "帰りは元町駅着。JR・阪神が使えます。東は三宮・大阪方面、西は神戸・姫路方面です",
+          "Ends at Motomachi Station. JR and Hanshin are available: east toward Sannomiya/Osaka, west toward Kobe/Himeji."
+        ],
+        [stations.kobe.name]: [
+          "帰りは神戸駅着。JR・阪神（高速神戸）が使えます。東は元町・三宮・大阪方面、西は姫路方面です",
+          "Ends at Kobe Station. JR and Hanshin (Kosoku-Kobe) are available: east toward Motomachi/Sannomiya/Osaka, west toward Himeji."
+        ]
+      };
+      const lines = [];
+      if (origin !== destination) {
+        lines.push(tr(
+          "出発は" + origin.name + "、帰着は" + destination.name + "です",
+          "Starts at " + origin.nameEn + ", ends at " + destination.nameEn + "."));
+      }
+      lines.push(tr(...guidance[destination.name]));
+      return lines;
+    }
+
+    function renderReturnGuidance(id, origin, destination, visible) {
+      const block = element(id);
+      block.hidden = !visible;
+      block.textContent = visible ? returnGuidance(origin, destination).join("\n") : "";
+    }
+
     function stationRoundTripLabel(origin, destination = origin) {
       return origin === destination
         ? tr(origin.name + " 発着", "Round trip: " + origin.nameEn)
@@ -1428,6 +1468,7 @@
       primaryLegs = legs;
       timeline.replaceChildren(...rows);
       timeline.hidden = legs.length === 0;
+      renderReturnGuidance("timeline-guidance", station, returnStation, legs.length > 0);
       emptyPlan.hidden = legs.length !== 0;
       emptyPlan.textContent = kids && start >= 19 * 60
         ? tr("子供連れ向けのプランが組めませんでした", "No family-friendly plan fits.")
@@ -1491,6 +1532,7 @@
       estimate.hidden = !plan;
       estimate.textContent = plan ? admissionEstimate(plan.legs, activeConditions.people) : "";
       list.hidden = !plan;
+      renderReturnGuidance("alternative-timeline-guidance", station, returnStation, !!plan);
       notice.hidden = !!plan;
       notice.textContent = activeConditions.kids && activeConditions.start >= 19 * 60
         ? tr("子供連れ向けのプランが組めませんでした", "No family-friendly plan fits.")
@@ -1701,6 +1743,11 @@
             ctx.stroke();
           }
         });
+      }
+      if (!timeline.hidden) {
+        for (const line of returnGuidance(resolveStation(stationId), resolveStation(returnStationId))) {
+          y = textBlock(line, summaryX, y, summaryRight - summaryX, label, 33, muted);
+        }
       }
       canvas.width = width;
       canvas.height = Math.ceil(y + 65);
@@ -1973,8 +2020,14 @@
     "use strict";
 
     // Update this ID for every deployment of this HTML.
-    const BUILD_ID = "20261216-11";
+    const BUILD_ID = "20261216-12";
     const updateHistory = [
+      {
+        build: "20261216-12",
+        date: "2026-12-17",
+        notes: ["帰着駅の案内を追加しました"],
+        notesEn: ["Added return station guidance"]
+      },
       {
         build: "20261216-9",
         date: "2026-12-16",
