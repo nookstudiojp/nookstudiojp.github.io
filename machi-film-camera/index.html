@@ -340,33 +340,207 @@
       gap: .65rem;
     }
 
-    .filter-row {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: .3rem;
-      width: 100%;
-      padding: .05rem 0 .15rem;
+    .filter-dial {
+      position: relative;
+      height: 8rem;
+      margin: .05rem -.75rem -.8rem;
+      overflow: hidden;
+      background: #080706;
+      border-top: 3px double rgba(240, 226, 196, .35);
+      box-shadow: inset 0 .45rem .7rem rgba(0, 0, 0, .7);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
 
-    .filter-chip {
-      min-height: 2.75rem;
-      min-width: 0;
-      padding: 0;
-      border: 1px solid #ded0b4;
-      border-radius: .08rem .08rem .28rem .28rem;
-      background: var(--ivory);
-      color: #141210;
-      font-family: "Space Mono", monospace;
-      font-size: clamp(.78rem, 3.6vw, .94rem);
-      font-weight: 700;
-      touch-action: manipulation;
+    .filter-dial::before {
+      content: "";
+      position: absolute;
+      inset: .45rem .55rem .25rem;
+      border: 1px solid #38342e;
+      border-radius: .4rem .4rem 0 0;
+      box-shadow: inset 0 0 0 2px #050504;
+      pointer-events: none;
     }
 
-    .filter-chip.active {
-      border-color: #c55b4e;
-      background: var(--vermillion);
+    .tray-screw {
+      position: absolute;
+      z-index: 9;
+      width: .48rem;
+      height: .48rem;
+      border: 1px solid #5c564e;
+      border-radius: 50%;
+      background: #1c1a17;
+      box-shadow: inset 0 0 0 1px #050505;
+      pointer-events: none;
+    }
+
+    .tray-screw::after {
+      content: "";
+      position: absolute;
+      left: .08rem;
+      right: .08rem;
+      top: 50%;
+      height: 1px;
+      background: #756d61;
+      transform: rotate(-18deg);
+    }
+
+    .tray-screw.tl { left: .86rem; top: .78rem; }
+    .tray-screw.tr { right: .86rem; top: .78rem; }
+    .tray-screw.bl { left: .86rem; bottom: .55rem; }
+    .tray-screw.br { right: .86rem; bottom: .55rem; }
+
+    .dial-index {
+      position: absolute;
+      z-index: 12;
+      top: .18rem;
+      left: 50%;
+      width: 3.5rem;
+      min-height: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px double var(--line);
+      background: #090807;
       color: var(--ivory);
-      box-shadow: inset 0 0 0 2px rgba(240, 226, 196, .22);
+      font-family: "Kaisei Decol", serif;
+      font-size: .65rem;
+      letter-spacing: .16em;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .dial-index::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -.62rem;
+      width: .72rem;
+      height: .72rem;
+      background: var(--vermillion);
+      clip-path: polygon(50% 100%, 0 0, 100% 0);
+      transform: translateX(-50%);
+    }
+
+    .dial-wheel {
+      --dial-rotation: 0deg;
+      position: absolute;
+      z-index: 5;
+      top: 1.35rem;
+      left: 50%;
+      width: 15.5rem;
+      height: 15.5rem;
+      padding: .48rem;
+      border: 1px solid #6c655a;
+      border-radius: 50%;
+      background:
+        repeating-conic-gradient(from .5deg, #777168 0deg 1deg, #1c1a17 1deg 2deg, #4d4943 2deg 3deg),
+        #2b2926;
+      box-shadow: 0 -.18rem 0 #777067, 0 .35rem .7rem rgba(0, 0, 0, .8), inset 0 0 0 2px #11100f;
+      transform: translateX(-50%) rotate(var(--dial-rotation));
+      transform-origin: center;
+      will-change: transform;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .dial-wheel.dragging { cursor: grabbing; }
+
+    .dial-face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid #777067;
+      border-radius: 50%;
+      background:
+        linear-gradient(118deg, rgba(255,255,255,.13) 0 10%, rgba(255,255,255,0) 26% 62%, rgba(255,255,255,.08) 76%, rgba(255,255,255,0) 88%),
+        repeating-linear-gradient(92deg, #2f2d29 0 1px, #25231f 1px 3px, #34312d 3px 4px);
+      box-shadow: inset 0 0 0 3px #171614, inset 0 0 0 5px #4d4841;
+    }
+
+    .dial-face::before,
+    .dial-face::after {
+      content: "";
+      position: absolute;
+      inset: .45rem;
+      border-radius: 50%;
+      pointer-events: none;
+      -webkit-mask: radial-gradient(circle, transparent 0 68%, #000 68% 75%, transparent 75% 100%);
+      mask: radial-gradient(circle, transparent 0 68%, #000 68% 75%, transparent 75% 100%);
+    }
+
+    .dial-face::before {
+      background: repeating-conic-gradient(from -1deg, transparent 0 8deg, rgba(240,226,196,.48) 8deg 9deg, transparent 9deg 10deg);
+    }
+
+    .dial-face::after {
+      inset: .28rem;
+      background: repeating-conic-gradient(from -1.5deg, transparent 0 58.5deg, var(--ivory) 58.5deg 61.5deg);
+      -webkit-mask: radial-gradient(circle, transparent 0 69%, #000 69% 79%, transparent 79% 100%);
+      mask: radial-gradient(circle, transparent 0 69%, #000 69% 79%, transparent 79% 100%);
+    }
+
+    .dial-number {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 50%;
+      width: 2.8rem;
+      height: 2.8rem;
+      margin: -1.4rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ivory);
+      font-family: "Space Mono", monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      text-shadow: 0 1px 0 #000, 1px 0 0 #000;
+      transform: rotate(var(--angle)) translateY(-5.55rem);
+      transform-origin: center;
+      touch-action: none;
+    }
+
+    .dial-number span {
+      display: inline-block;
+      transform: rotate(calc(var(--counter-angle) - var(--dial-rotation)));
+    }
+
+    .dial-number.selected {
+      color: var(--vermillion);
+      text-shadow: 0 1px 0 #120705, 1px 0 0 #120705;
+    }
+
+    .dial-cap {
+      position: absolute;
+      z-index: 6;
+      left: 50%;
+      top: 50%;
+      width: 4.45rem;
+      height: 4.45rem;
+      border: 1px solid #6d665d;
+      border-radius: 50%;
+      background:
+        linear-gradient(115deg, #47433e 0 20%, #24221f 47%, #575149 72%, #292724 100%);
+      box-shadow: inset 0 0 0 3px #171513, inset 0 0 0 5px #4b4640, 0 .12rem .2rem #000;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .dial-cap::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2rem;
+      height: .28rem;
+      border: 1px solid #0c0b0a;
+      border-radius: 999px;
+      background: #181613;
+      box-shadow: inset 0 1px 0 #635d54;
+      transform: translate(-50%, -50%) rotate(-18deg);
     }
 
     .capture-row {
@@ -495,10 +669,12 @@
       .top-plate { min-height: 3.5rem; padding-block: .42rem; }
       .camera-stage { width: min(100%, calc((100svh - 15.6rem) * .75 + 2rem)); }
       .controls { gap: .45rem; }
-      .filter-chip { min-height: 2.5rem; }
       .capture-row { min-height: 4.1rem; }
       .shutter { width: 4.05rem; height: 4.05rem; }
       .status { font-size: .75rem; }
+      .filter-dial { height: 7.35rem; }
+      .dial-wheel { width: 14.5rem; height: 14.5rem; }
+      .dial-number { transform: rotate(var(--angle)) translateY(-5.15rem); }
     }
 
     @media (min-width: 36rem) {
@@ -509,7 +685,8 @@
       .top-plate { gap: .35rem; padding-inline: .48rem; }
       .icon-button { padding-inline: .5rem; }
       .frame-counter { min-width: 2.9rem; }
-      .filter-row { gap: .22rem; }
+      .dial-wheel { width: 14.75rem; height: 14.75rem; }
+      .dial-number { transform: rotate(var(--angle)) translateY(-5.2rem); }
     }
   </style>
 </head>
@@ -552,21 +729,31 @@
     <p class="status" id="status" aria-live="polite">カメラを準備しています…</p>
 
     <section class="controls live-actions" aria-label="撮影設定">
-      <div class="filter-row" id="filterRow" aria-label="フィルター">
-        <button class="filter-chip active" type="button" data-filter="さんぽ" data-number="01" aria-label="01 さんぽ" aria-pressed="true">01</button>
-        <button class="filter-chip" type="button" data-filter="ゆうやけ" data-number="02" aria-label="02 ゆうやけ" aria-pressed="false">02</button>
-        <button class="filter-chip" type="button" data-filter="あお" data-number="03" aria-label="03 あお" aria-pressed="false">03</button>
-        <button class="filter-chip" type="button" data-filter="よる" data-number="04" aria-label="04 よる" aria-pressed="false">04</button>
-        <button class="filter-chip" type="button" data-filter="しろくろ" data-number="05" aria-label="05 しろくろ" aria-pressed="false">05</button>
-        <button class="filter-chip" type="button" data-filter="きおく" data-number="06" aria-label="06 きおく" aria-pressed="false">06</button>
-      </div>
-
       <div class="capture-row">
         <button class="date-toggle" id="dateToggle" type="button" aria-pressed="true">
           <span>日付</span><span class="switch-dot" aria-hidden="true"></span>
         </button>
         <button class="shutter" id="shutter" type="button" aria-label="写真を撮る" disabled></button>
         <span class="capture-balance" aria-hidden="true"></span>
+      </div>
+
+      <div class="filter-dial" id="filterDial" aria-label="フィルターダイヤル。横に動かすか番号を選んで変更します">
+        <span class="tray-screw tl" aria-hidden="true"></span>
+        <span class="tray-screw tr" aria-hidden="true"></span>
+        <span class="tray-screw bl" aria-hidden="true"></span>
+        <span class="tray-screw br" aria-hidden="true"></span>
+        <span class="dial-index" aria-hidden="true">選択</span>
+        <div class="dial-wheel" id="dialWheel">
+          <div class="dial-face">
+            <button class="dial-number selected" type="button" data-index="0" aria-label="01 さんぽ" aria-pressed="true" style="--angle:0deg;--counter-angle:0deg"><span>01</span></button>
+            <button class="dial-number" type="button" data-index="1" aria-label="02 ゆうやけ" aria-pressed="false" style="--angle:60deg;--counter-angle:-60deg"><span>02</span></button>
+            <button class="dial-number" type="button" data-index="2" aria-label="03 あお" aria-pressed="false" style="--angle:120deg;--counter-angle:-120deg"><span>03</span></button>
+            <button class="dial-number" type="button" data-index="3" aria-label="04 よる" aria-pressed="false" style="--angle:180deg;--counter-angle:-180deg"><span>04</span></button>
+            <button class="dial-number" type="button" data-index="4" aria-label="05 しろくろ" aria-pressed="false" style="--angle:240deg;--counter-angle:-240deg"><span>05</span></button>
+            <button class="dial-number" type="button" data-index="5" aria-label="06 きおく" aria-pressed="false" style="--angle:300deg;--counter-angle:-300deg"><span>06</span></button>
+            <span class="dial-cap" aria-hidden="true"></span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -594,6 +781,15 @@
         'きおく': 'sepia(.58) saturate(.76) contrast(.93) brightness(1.02)'
       };
 
+      const FILTER_ORDER = [
+        { number: '01', name: 'さんぽ' },
+        { number: '02', name: 'ゆうやけ' },
+        { number: '03', name: 'あお' },
+        { number: '04', name: 'よる' },
+        { number: '05', name: 'しろくろ' },
+        { number: '06', name: 'きおく' }
+      ];
+
       const app = document.getElementById('app');
       const shell = document.getElementById('cameraShell');
       const video = document.getElementById('video');
@@ -605,7 +801,9 @@
       const switchCamera = document.getElementById('switchCamera');
       const dateToggle = document.getElementById('dateToggle');
       const dateStamp = document.getElementById('dateStamp');
-      const filterRow = document.getElementById('filterRow');
+      const filterDial = document.getElementById('filterDial');
+      const dialWheel = document.getElementById('dialWheel');
+      const dialButtons = [...document.querySelectorAll('.dial-number')];
       const selectedFilterNumber = document.getElementById('selectedFilterNumber');
       const selectedFilterName = document.getElementById('selectedFilterName');
       const capturedPhoto = document.getElementById('capturedPhoto');
@@ -624,6 +822,14 @@
       let capturedBlob = null;
       let capturedUrl = null;
       let toastTimer = null;
+      let dialRotation = 0;
+      let dragStartX = 0;
+      let dragStartRotation = 0;
+      let dragDirection = 1;
+      let dialDragging = false;
+      let dragMoved = false;
+      let tappedDialIndex = null;
+      let snapTimer = null;
 
       function dateText() {
         const now = new Date();
@@ -712,7 +918,7 @@
           });
           video.classList.toggle('mirrored', facingMode === 'user');
           shutter.disabled = false;
-          status.textContent = `${activeFilter}の色で撮影します`;
+          status.textContent = '';
         } catch (error) {
           console.warn(error);
           errorMessage.textContent = cameraErrorMessage(error);
@@ -845,24 +1051,98 @@
       function retake() {
         shell.classList.remove('review');
         app.classList.remove('review-mode');
-        status.textContent = `${activeFilter}の色で撮影します`;
+        status.textContent = '';
       }
 
-      filterRow.addEventListener('click', event => {
-        const chip = event.target.closest('[data-filter]');
-        if (!chip) return;
-        activeFilter = chip.dataset.filter;
+      function wrapIndex(value) {
+        return ((value % FILTER_ORDER.length) + FILTER_ORDER.length) % FILTER_ORDER.length;
+      }
+
+      function setDialRotation(value, transition = 'none') {
+        dialRotation = value;
+        dialWheel.style.transition = transition;
+        dialWheel.style.setProperty('--dial-rotation', `${value}deg`);
+      }
+
+      function applyFilterIndex(index) {
+        const selectedIndex = wrapIndex(index);
+        const selected = FILTER_ORDER[selectedIndex];
+        activeFilter = selected.name;
         document.documentElement.style.setProperty('--filter', FILTERS[activeFilter]);
         shell.dataset.filter = activeFilter;
-        filterRow.querySelectorAll('.filter-chip').forEach(item => {
-          const selected = item === chip;
-          item.classList.toggle('active', selected);
-          item.setAttribute('aria-pressed', String(selected));
+        dialButtons.forEach((button, buttonIndex) => {
+          const isSelected = buttonIndex === selectedIndex;
+          button.classList.toggle('selected', isSelected);
+          button.setAttribute('aria-pressed', String(isSelected));
         });
-        selectedFilterNumber.textContent = `No.${chip.dataset.number}`;
+        selectedFilterNumber.textContent = `No.${selected.number}`;
         selectedFilterName.textContent = activeFilter;
-        status.textContent = `${activeFilter}の色で撮影します`;
-        chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (stream) status.textContent = '';
+      }
+
+      function snapDial(targetRotation, direction = 1) {
+        clearTimeout(snapTimer);
+        const selectedIndex = wrapIndex(Math.round(-targetRotation / 60));
+        const overshoot = targetRotation + (direction || 1) * 4;
+        applyFilterIndex(selectedIndex);
+        setDialRotation(overshoot, 'transform 120ms cubic-bezier(.2,.8,.3,1.15)');
+        snapTimer = setTimeout(() => {
+          setDialRotation(targetRotation, 'transform 190ms cubic-bezier(.18,1.35,.35,1)');
+        }, 105);
+      }
+
+      function rotateToIndex(index) {
+        const baseRotation = -wrapIndex(index) * 60;
+        const targetRotation = baseRotation + Math.round((dialRotation - baseRotation) / 360) * 360;
+        const direction = Math.sign(targetRotation - dialRotation) || 1;
+        snapDial(targetRotation, direction);
+      }
+
+      dialWheel.addEventListener('pointerdown', event => {
+        clearTimeout(snapTimer);
+        dialDragging = true;
+        dragMoved = false;
+        dragStartX = event.clientX;
+        dragStartRotation = dialRotation;
+        dragDirection = 1;
+        const tappedButton = event.target.closest('.dial-number');
+        tappedDialIndex = tappedButton ? Number(tappedButton.dataset.index) : null;
+        dialWheel.classList.add('dragging');
+        dialWheel.style.transition = 'none';
+        dialWheel.setPointerCapture(event.pointerId);
+      });
+
+      dialWheel.addEventListener('pointermove', event => {
+        if (!dialDragging) return;
+        const deltaX = event.clientX - dragStartX;
+        if (Math.abs(deltaX) > 4) dragMoved = true;
+        if (deltaX !== 0) dragDirection = Math.sign(deltaX);
+        setDialRotation(dragStartRotation + deltaX * .72);
+        event.preventDefault();
+      });
+
+      function finishDialDrag(event) {
+        if (!dialDragging) return;
+        dialDragging = false;
+        dialWheel.classList.remove('dragging');
+        if (dialWheel.hasPointerCapture(event.pointerId)) dialWheel.releasePointerCapture(event.pointerId);
+        if (!dragMoved && tappedDialIndex !== null) {
+          rotateToIndex(tappedDialIndex);
+        } else {
+          const targetRotation = Math.round(dialRotation / 60) * 60;
+          snapDial(targetRotation, dragDirection);
+        }
+        tappedDialIndex = null;
+        setTimeout(() => { dragMoved = false; }, 0);
+      }
+
+      dialWheel.addEventListener('pointerup', finishDialDrag);
+      dialWheel.addEventListener('pointercancel', finishDialDrag);
+
+      filterDial.addEventListener('click', event => {
+        const button = event.target.closest('.dial-number');
+        if (!button || event.detail !== 0) return;
+        rotateToIndex(Number(button.dataset.index));
       });
 
       dateToggle.addEventListener('click', () => {
