@@ -3,19 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#FFF8EC">
+  <meta name="theme-color" content="#090807">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>まちフィルム</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: light;
-      --cream: #fff8ec;
-      --ink: #191714;
-      --lime: #c5f631;
-      --orange: #e46f38;
-      --muted: #776f64;
-      --line: rgba(25, 23, 20, 0.16);
+      color-scheme: dark;
+      --ivory: #f0e2c4;
+      --body-black: #11100e;
+      --plate-black: #070706;
+      --metal: #26231f;
+      --vermillion: #a63c30;
+      --date-orange: #ff9a2e;
+      --muted: #a89d89;
+      --line: rgba(240, 226, 196, .32);
       --filter: sepia(.08) saturate(.88) contrast(.94) brightness(1.02);
     }
 
@@ -24,8 +29,8 @@
     html, body {
       min-height: 100%;
       margin: 0;
-      background: var(--cream);
-      color: var(--ink);
+      background: #090807;
+      color: var(--ivory);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
@@ -36,95 +41,160 @@
     }
 
     button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--date-orange); outline-offset: 3px; }
 
     .app {
       width: min(100%, 30rem);
       min-height: 100svh;
       margin: 0 auto;
-      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      padding: max(.75rem, env(safe-area-inset-top)) .75rem max(.8rem, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: .85rem;
+      gap: .55rem;
+      background-color: var(--body-black);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='8'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+      border-inline: 1px solid rgba(240, 226, 196, .08);
     }
 
-    .topbar {
-      min-height: 3rem;
-      display: flex;
+    .top-plate {
+      min-height: 4rem;
+      padding: .6rem .65rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
+      gap: .5rem;
+      background: var(--plate-black);
+      border: 1px solid rgba(240, 226, 196, .24);
+      border-bottom: 3px double rgba(240, 226, 196, .46);
+      border-radius: .45rem .45rem .16rem .16rem;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: .58rem;
       min-width: 0;
-    }
-
-    .brand-mark {
-      width: 2.25rem;
-      height: 2.25rem;
-      flex: 0 0 auto;
-      border-radius: 50%;
-      background: var(--ink);
-      display: grid;
-      place-items: center;
-      box-shadow: inset 0 0 0 .34rem var(--lime);
-    }
-
-    .brand-mark::after {
-      content: "";
-      width: .45rem;
-      height: .45rem;
-      border-radius: 50%;
-      background: var(--cream);
     }
 
     .brand h1 {
       margin: 0;
-      font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
-      font-size: 1.2rem;
+      font-family: "Kaisei Decol", "Yu Mincho", serif;
+      font-size: clamp(.96rem, 4.3vw, 1.18rem);
       font-weight: 700;
-      letter-spacing: .08em;
+      letter-spacing: .05em;
+      white-space: nowrap;
+    }
+
+    .brand small {
+      display: block;
+      margin-bottom: .12rem;
+      color: var(--muted);
+      font-family: "Kaisei Decol", serif;
+      font-size: .62rem;
+      letter-spacing: .18em;
       white-space: nowrap;
     }
 
     .icon-button {
       min-height: 2.75rem;
-      padding: 0 .9rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(255,255,255,.32);
-      color: var(--ink);
-      font-size: .88rem;
+      padding: 0 .72rem;
+      border: 3px double var(--line);
+      border-radius: .18rem;
+      background: #0e0d0c;
+      color: var(--ivory);
+      font-family: "Kaisei Decol", serif;
+      font-size: clamp(.72rem, 3.2vw, .86rem);
       font-weight: 700;
       white-space: nowrap;
       touch-action: manipulation;
     }
 
+    .frame-counter {
+      min-width: 3.15rem;
+      padding: .22rem .35rem .28rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: end;
+      gap: .25rem;
+      background: #010101;
+      border: 1px solid #4a443b;
+      box-shadow: inset 0 0 0 2px #171513;
+    }
+
+    .frame-counter-label {
+      color: var(--muted);
+      font-family: "Kaisei Decol", serif;
+      font-size: .62rem;
+      line-height: 1;
+    }
+
+    .frame-counter-value {
+      color: var(--ivory);
+      font-family: "Space Mono", monospace;
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .04em;
+      text-align: right;
+    }
+
+    .camera-stage {
+      width: min(100%, calc((100svh - 17rem) * .75 + 2rem));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1rem minmax(0, 1fr) 1rem;
+      align-items: end;
+    }
+
     .camera-shell {
       position: relative;
-      width: min(100%, calc((100svh - 20rem) * .75));
-      min-width: min(100%, 14rem);
-      margin: 0 auto;
+      grid-column: 2;
+      width: 100%;
       aspect-ratio: 3 / 4;
       overflow: hidden;
-      background: #27231f;
-      border: .42rem solid var(--ink);
-      border-radius: 1.2rem;
-      box-shadow: 0 .9rem 2.2rem rgba(25, 23, 20, .16);
+      background: #1c1a17;
+      border: .5rem solid #050505;
+      border-radius: .36rem;
+      box-shadow: 0 0 0 1px #3c3832, 0 .45rem .8rem rgba(0,0,0,.45);
       isolation: isolate;
     }
 
     .camera-shell::before {
       content: "";
       position: absolute;
-      inset: .45rem;
+      inset: .26rem;
       z-index: 7;
-      border: 1px solid rgba(255,255,255,.23);
-      border-radius: .58rem;
+      border: 1px solid rgba(240, 226, 196, .28);
+      border-radius: .08rem;
       pointer-events: none;
+    }
+
+    .vertical-label {
+      grid-column: 1;
+      align-self: start;
+      justify-self: center;
+      margin-top: .55rem;
+      color: rgba(240, 226, 196, .76);
+      font-family: "Kaisei Decol", serif;
+      font-size: .68rem;
+      letter-spacing: .16em;
+      line-height: 1;
+      writing-mode: vertical-rl;
+    }
+
+    .red-stamp {
+      grid-column: 3;
+      align-self: end;
+      justify-self: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-bottom: .6rem;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--vermillion);
+      border-radius: 50%;
+      color: var(--vermillion);
+      font-family: "Kaisei Decol", serif;
+      font-size: .82rem;
+      font-weight: 700;
+      transform: rotate(-4deg);
     }
 
     video,
@@ -195,15 +265,14 @@
 
     .date-stamp {
       position: absolute;
-      right: 1.2rem;
-      bottom: 1.1rem;
+      right: 1rem;
+      bottom: .9rem;
       z-index: 4;
-      color: #ff7a3b;
-      font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      color: var(--date-orange);
+      font-family: "Space Mono", "SFMono-Regular", monospace;
       font-size: clamp(.78rem, 3.2vw, 1rem);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: .14em;
-      text-shadow: 0 0 .2rem rgba(255, 96, 30, .5), 0 .08rem 0 rgba(30, 12, 4, .72);
       white-space: nowrap;
       pointer-events: none;
     }
@@ -215,31 +284,52 @@
       display: none;
       place-items: center;
       padding: 1.5rem;
-      background: #27231f;
-      color: var(--cream);
+      background: #161412;
+      color: var(--ivory);
       text-align: center;
     }
 
     .camera-fallback.visible { display: grid; }
 
     .error-card { max-width: 18rem; }
-    .error-card p { margin: 0 0 1rem; line-height: 1.65; }
+    .error-card p { margin: 0 0 1rem; font-size: .92rem; line-height: 1.65; }
 
     .retry-button {
       min-width: 9rem;
       min-height: 3rem;
-      border: 0;
-      border-radius: 999px;
-      background: var(--lime);
-      color: var(--ink);
+      border: 1px solid var(--ivory);
+      border-radius: .18rem;
+      background: var(--vermillion);
+      color: var(--ivory);
+      font-family: "Kaisei Decol", serif;
       font-weight: 800;
     }
 
+    .filter-readout {
+      width: min(100%, 22rem);
+      min-height: 1.75rem;
+      margin: .05rem auto 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-block: 3px double var(--line);
+      color: var(--ivory);
+      font-family: "Kaisei Decol", serif;
+      font-size: .78rem;
+      letter-spacing: .12em;
+    }
+
+    .filter-readout .number {
+      margin-right: .45rem;
+      font-family: "Space Mono", monospace;
+      letter-spacing: .02em;
+    }
+
     .status {
-      min-height: 1.35rem;
-      margin: -.18rem 0 0;
+      min-height: 1.2rem;
+      margin: 0;
       color: var(--muted);
-      font-size: .82rem;
+      font-size: .76rem;
       text-align: center;
     }
 
@@ -247,61 +337,58 @@
       margin-top: auto;
       display: flex;
       flex-direction: column;
-      gap: .75rem;
+      gap: .65rem;
     }
 
     .filter-row {
-      display: flex;
-      gap: .5rem;
-      margin-inline: -1rem;
-      padding: .05rem 1rem .25rem;
-      overflow-x: auto;
-      scrollbar-width: none;
-      scroll-snap-type: x proximity;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: .3rem;
+      width: 100%;
+      padding: .05rem 0 .15rem;
     }
 
-    .filter-row::-webkit-scrollbar { display: none; }
-
     .filter-chip {
-      flex: 0 0 auto;
       min-height: 2.75rem;
-      padding: 0 1rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--ink);
-      font-size: .92rem;
+      min-width: 0;
+      padding: 0;
+      border: 1px solid #ded0b4;
+      border-radius: .08rem .08rem .28rem .28rem;
+      background: var(--ivory);
+      color: #141210;
+      font-family: "Space Mono", monospace;
+      font-size: clamp(.78rem, 3.6vw, .94rem);
       font-weight: 700;
-      scroll-snap-align: center;
       touch-action: manipulation;
     }
 
     .filter-chip.active {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: var(--cream);
-      box-shadow: inset 0 -.22rem 0 var(--lime);
+      border-color: #c55b4e;
+      background: var(--vermillion);
+      color: var(--ivory);
+      box-shadow: inset 0 0 0 2px rgba(240, 226, 196, .22);
     }
 
     .capture-row {
-      min-height: 4.9rem;
+      min-height: 4.8rem;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      gap: .8rem;
+      gap: .55rem;
     }
 
     .date-toggle {
       justify-self: start;
       min-height: 2.9rem;
-      padding: 0 .85rem;
+      padding: 0 .62rem;
       display: inline-flex;
       align-items: center;
-      gap: .55rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--ink);
+      gap: .48rem;
+      border: 3px double var(--line);
+      border-radius: .14rem;
+      background: #0c0b0a;
+      color: var(--ivory);
+      font-family: "Kaisei Decol", serif;
       font-weight: 750;
       touch-action: manipulation;
     }
@@ -311,7 +398,8 @@
       height: 1.15rem;
       padding: .15rem;
       border-radius: 999px;
-      background: #b8b0a5;
+      background: #514b42;
+      border: 1px solid #766e61;
       transition: background .18s ease;
     }
 
@@ -321,35 +409,28 @@
       width: .85rem;
       height: .85rem;
       border-radius: 50%;
-      background: #fff;
+      background: var(--muted);
       transition: transform .18s ease;
     }
 
-    .date-toggle[aria-pressed="true"] .switch-dot { background: var(--ink); }
-    .date-toggle[aria-pressed="true"] .switch-dot::after { transform: translateX(.75rem); background: var(--lime); }
+    .date-toggle[aria-pressed="true"] .switch-dot { background: #171310; }
+    .date-toggle[aria-pressed="true"] .switch-dot::after { transform: translateX(.75rem); background: var(--vermillion); }
 
     .shutter {
-      width: 4.7rem;
-      height: 4.7rem;
+      width: 4.65rem;
+      height: 4.65rem;
       padding: 0;
-      border: .23rem solid var(--ink);
+      border: .22rem solid var(--ivory);
       border-radius: 50%;
-      background: var(--cream);
-      box-shadow: inset 0 0 0 .35rem var(--cream), inset 0 0 0 1.8rem var(--lime), 0 .25rem .8rem rgba(25,23,20,.2);
+      background: var(--vermillion);
+      box-shadow: inset 0 0 0 .32rem #0b0a09, inset 0 0 0 .5rem var(--ivory), 0 .18rem 0 #000;
       touch-action: manipulation;
     }
 
     .shutter:active { transform: scale(.96); }
     .shutter:disabled { opacity: .42; }
 
-    .privacy-note {
-      justify-self: end;
-      max-width: 5.5rem;
-      color: var(--muted);
-      font-size: .72rem;
-      line-height: 1.35;
-      text-align: right;
-    }
+    .capture-balance { min-width: 4.8rem; justify-self: end; }
 
     .review-actions {
       display: none;
@@ -359,27 +440,28 @@
 
     .app.review-mode .live-actions { display: none; }
     .app.review-mode .review-actions { display: grid; }
-    .app.review-mode .topbar .icon-button { visibility: hidden; }
+    .app.review-mode .top-plate .icon-button { visibility: hidden; }
 
     .action-button {
       min-height: 3.25rem;
-      border: 1px solid var(--ink);
-      border-radius: .9rem;
-      background: var(--ink);
-      color: var(--cream);
+      border: 1px solid var(--ivory);
+      border-radius: .15rem;
+      background: #090807;
+      color: var(--ivory);
+      font-family: "Kaisei Decol", serif;
       font-weight: 800;
       touch-action: manipulation;
     }
 
     .action-button.primary {
-      background: var(--lime);
-      color: var(--ink);
+      background: var(--vermillion);
+      color: var(--ivory);
     }
 
     .action-button.retake {
       grid-column: 1 / -1;
       background: transparent;
-      color: var(--ink);
+      color: var(--ivory);
     }
 
     .toast {
@@ -389,9 +471,10 @@
       z-index: 20;
       max-width: calc(100% - 2rem);
       padding: .72rem 1rem;
-      border-radius: 999px;
-      background: var(--ink);
-      color: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: .12rem;
+      background: #050505;
+      color: var(--ivory);
       font-size: .85rem;
       font-weight: 700;
       text-align: center;
@@ -405,8 +488,8 @@
 
     @media (max-height: 43rem) {
       .app { gap: .45rem; padding-top: max(.55rem, env(safe-area-inset-top)); }
-      .topbar { min-height: 2.5rem; }
-      .camera-shell { width: min(100%, calc((100svh - 16.5rem) * .75)); }
+      .top-plate { min-height: 3.5rem; padding-block: .42rem; }
+      .camera-stage { width: min(100%, calc((100svh - 15.6rem) * .75 + 2rem)); }
       .controls { gap: .45rem; }
       .filter-chip { min-height: 2.5rem; }
       .capture-row { min-height: 4.1rem; }
@@ -416,46 +499,62 @@
 
     @media (min-width: 36rem) {
       .app { padding-inline: 1.4rem; }
-      .filter-row { margin-inline: -1.4rem; padding-inline: 1.4rem; }
+    }
+
+    @media (max-width: 23.5rem) {
+      .top-plate { gap: .35rem; padding-inline: .48rem; }
+      .icon-button { padding-inline: .5rem; }
+      .frame-counter { min-width: 2.9rem; }
+      .filter-row { gap: .22rem; }
     }
   </style>
 </head>
 <body>
   <main class="app" id="app">
-    <header class="topbar">
+    <header class="top-plate">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <small>街歩き用</small>
         <h1>まちフィルム</h1>
       </div>
       <button class="icon-button" id="switchCamera" type="button">カメラ切替</button>
+      <div class="frame-counter" aria-label="残り撮影枚数 24枚">
+        <span class="frame-counter-label">残</span>
+        <span class="frame-counter-value">24</span>
+      </div>
     </header>
 
-    <section class="camera-shell" id="cameraShell" data-filter="さんぽ" aria-label="カメラのプレビュー">
-      <video id="video" autoplay muted playsinline></video>
-      <div class="live-effects" aria-hidden="true">
-        <div class="grain" id="grain"></div>
-        <div class="vignette"></div>
-      </div>
-      <time class="date-stamp" id="dateStamp"></time>
-      <img class="captured-photo" id="capturedPhoto" alt="撮影した写真">
-      <div class="camera-fallback" id="cameraFallback">
-        <div class="error-card">
-          <p id="errorMessage">カメラを準備しています。</p>
-          <button class="retry-button" id="retryButton" type="button">もう一度試す</button>
+    <div class="camera-stage">
+      <span class="vertical-label" aria-hidden="true">街歩き写真機</span>
+      <section class="camera-shell" id="cameraShell" data-filter="さんぽ" aria-label="カメラのプレビュー">
+        <video id="video" autoplay muted playsinline></video>
+        <div class="live-effects" aria-hidden="true">
+          <div class="grain" id="grain"></div>
+          <div class="vignette"></div>
         </div>
-      </div>
-    </section>
+        <time class="date-stamp" id="dateStamp"></time>
+        <img class="captured-photo" id="capturedPhoto" alt="撮影した写真">
+        <div class="camera-fallback" id="cameraFallback">
+          <div class="error-card">
+            <p id="errorMessage">カメラを準備しています。</p>
+            <button class="retry-button" id="retryButton" type="button">もう一度試す</button>
+          </div>
+        </div>
+      </section>
+      <span class="red-stamp" aria-hidden="true">写</span>
+    </div>
+
+    <div class="filter-readout" aria-live="polite"><span class="number" id="selectedFilterNumber">No.01</span><span id="selectedFilterName">さんぽ</span></div>
 
     <p class="status" id="status" aria-live="polite">カメラを準備しています…</p>
 
     <section class="controls live-actions" aria-label="撮影設定">
       <div class="filter-row" id="filterRow" aria-label="フィルター">
-        <button class="filter-chip active" type="button" data-filter="さんぽ" aria-pressed="true">さんぽ</button>
-        <button class="filter-chip" type="button" data-filter="ゆうやけ" aria-pressed="false">ゆうやけ</button>
-        <button class="filter-chip" type="button" data-filter="あお" aria-pressed="false">あお</button>
-        <button class="filter-chip" type="button" data-filter="よる" aria-pressed="false">よる</button>
-        <button class="filter-chip" type="button" data-filter="しろくろ" aria-pressed="false">しろくろ</button>
-        <button class="filter-chip" type="button" data-filter="きおく" aria-pressed="false">きおく</button>
+        <button class="filter-chip active" type="button" data-filter="さんぽ" data-number="01" aria-label="01 さんぽ" aria-pressed="true">01</button>
+        <button class="filter-chip" type="button" data-filter="ゆうやけ" data-number="02" aria-label="02 ゆうやけ" aria-pressed="false">02</button>
+        <button class="filter-chip" type="button" data-filter="あお" data-number="03" aria-label="03 あお" aria-pressed="false">03</button>
+        <button class="filter-chip" type="button" data-filter="よる" data-number="04" aria-label="04 よる" aria-pressed="false">04</button>
+        <button class="filter-chip" type="button" data-filter="しろくろ" data-number="05" aria-label="05 しろくろ" aria-pressed="false">05</button>
+        <button class="filter-chip" type="button" data-filter="きおく" data-number="06" aria-label="06 きおく" aria-pressed="false">06</button>
       </div>
 
       <div class="capture-row">
@@ -463,7 +562,7 @@
           <span>日付</span><span class="switch-dot" aria-hidden="true"></span>
         </button>
         <button class="shutter" id="shutter" type="button" aria-label="写真を撮る" disabled></button>
-        <span class="privacy-note">写真は端末内だけで処理</span>
+        <span class="capture-balance" aria-hidden="true"></span>
       </div>
     </section>
 
@@ -503,6 +602,8 @@
       const dateToggle = document.getElementById('dateToggle');
       const dateStamp = document.getElementById('dateStamp');
       const filterRow = document.getElementById('filterRow');
+      const selectedFilterNumber = document.getElementById('selectedFilterNumber');
+      const selectedFilterName = document.getElementById('selectedFilterName');
       const capturedPhoto = document.getElementById('capturedPhoto');
       const saveButton = document.getElementById('saveButton');
       const shareButton = document.getElementById('shareButton');
@@ -672,11 +773,10 @@
           ctx.save();
           ctx.textAlign = 'right';
           ctx.textBaseline = 'alphabetic';
-          ctx.font = '800 42px ui-monospace, Menlo, Monaco, Consolas, monospace';
+          ctx.font = '700 42px "Space Mono", ui-monospace, Menlo, Monaco, Consolas, monospace';
           ctx.letterSpacing = '5px';
-          ctx.shadowColor = 'rgba(255,96,30,.52)';
-          ctx.shadowBlur = 8;
-          ctx.fillStyle = '#ff7a3b';
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ff9a2e';
           ctx.fillText(dateText(), outputWidth - 66, outputHeight - 64);
           ctx.restore();
         }
@@ -755,6 +855,8 @@
           item.classList.toggle('active', selected);
           item.setAttribute('aria-pressed', String(selected));
         });
+        selectedFilterNumber.textContent = `No.${chip.dataset.number}`;
+        selectedFilterName.textContent = activeFilter;
         status.textContent = `${activeFilter}の色で撮影します`;
         chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
