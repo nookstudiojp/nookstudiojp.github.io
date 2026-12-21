@@ -486,6 +486,10 @@
 
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
+    @media (max-height: 54rem) {
+      .controls { margin-top: 0; }
+    }
+
     @media (max-height: 43rem) {
       .app { gap: .45rem; padding-top: max(.55rem, env(safe-area-inset-top)); }
       .top-plate { min-height: 3.5rem; padding-block: .42rem; }
