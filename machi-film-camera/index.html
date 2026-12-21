@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#FFF8EC">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>まちフィルム</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --cream: #fff8ec;
+      --ink: #191714;
+      --lime: #c5f631;
+      --orange: #e46f38;
+      --muted: #776f64;
+      --line: rgba(25, 23, 20, 0.16);
+      --filter: sepia(.08) saturate(.88) contrast(.94) brightness(1.02);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100svh;
+      overscroll-behavior: none;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(100%, 30rem);
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: .85rem;
+    }
+
+    .topbar {
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .58rem;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 2.25rem;
+      height: 2.25rem;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--ink);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 .34rem var(--lime);
+    }
+
+    .brand-mark::after {
+      content: "";
+      width: .45rem;
+      height: .45rem;
+      border-radius: 50%;
+      background: var(--cream);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      white-space: nowrap;
+    }
+
+    .icon-button {
+      min-height: 2.75rem;
+      padding: 0 .9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,.32);
+      color: var(--ink);
+      font-size: .88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .camera-shell {
+      position: relative;
+      width: min(100%, calc((100svh - 20rem) * .75));
+      min-width: min(100%, 14rem);
+      margin: 0 auto;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      background: #27231f;
+      border: .42rem solid var(--ink);
+      border-radius: 1.2rem;
+      box-shadow: 0 .9rem 2.2rem rgba(25, 23, 20, .16);
+      isolation: isolate;
+    }
+
+    .camera-shell::before {
+      content: "";
+      position: absolute;
+      inset: .45rem;
+      z-index: 7;
+      border: 1px solid rgba(255,255,255,.23);
+      border-radius: .58rem;
+      pointer-events: none;
+    }
+
+    video,
+    .captured-photo,
+    .camera-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    video {
+      object-fit: cover;
+      background: #211f1c;
+      filter: var(--filter);
+    }
+
+    video.mirrored { transform: scaleX(-1); }
+
+    .captured-photo {
+      display: none;
+      z-index: 5;
+      object-fit: cover;
+      background: #211f1c;
+    }
+
+    .camera-shell.review .captured-photo { display: block; }
+    .camera-shell.review video,
+    .camera-shell.review .live-effects { visibility: hidden; }
+
+    .live-effects {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .grain {
+      position: absolute;
+      inset: -12%;
+      background-repeat: repeat;
+      background-size: 9rem 9rem;
+      opacity: .18;
+      mix-blend-mode: soft-light;
+      animation: grain-shift .28s steps(2, end) infinite;
+    }
+
+    .camera-shell[data-filter="しろくろ"] .grain {
+      opacity: .34;
+      mix-blend-mode: overlay;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(15,12,9,.12) 73%, rgba(10,8,6,.48) 112%);
+    }
+
+    @keyframes grain-shift {
+      0% { transform: translate(-1%, 1%); }
+      50% { transform: translate(1.5%, -1%); }
+      100% { transform: translate(-.5%, -1.5%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .grain { animation: none; }
+    }
+
+    .date-stamp {
+      position: absolute;
+      right: 1.2rem;
+      bottom: 1.1rem;
+      z-index: 4;
+      color: #ff7a3b;
+      font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(.78rem, 3.2vw, 1rem);
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-shadow: 0 0 .2rem rgba(255, 96, 30, .5), 0 .08rem 0 rgba(30, 12, 4, .72);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .date-stamp[hidden] { display: none; }
+
+    .camera-fallback {
+      z-index: 8;
+      display: none;
+      place-items: center;
+      padding: 1.5rem;
+      background: #27231f;
+      color: var(--cream);
+      text-align: center;
+    }
+
+    .camera-fallback.visible { display: grid; }
+
+    .error-card { max-width: 18rem; }
+    .error-card p { margin: 0 0 1rem; line-height: 1.65; }
+
+    .retry-button {
+      min-width: 9rem;
+      min-height: 3rem;
+      border: 0;
+      border-radius: 999px;
+      background: var(--lime);
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .status {
+      min-height: 1.35rem;
+      margin: -.18rem 0 0;
+      color: var(--muted);
+      font-size: .82rem;
+      text-align: center;
+    }
+
+    .controls {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: .5rem;
+      margin-inline: -1rem;
+      padding: .05rem 1rem .25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: x proximity;
+    }
+
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      flex: 0 0 auto;
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font-size: .92rem;
+      font-weight: 700;
+      scroll-snap-align: center;
+      touch-action: manipulation;
+    }
+
+    .filter-chip.active {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--cream);
+      box-shadow: inset 0 -.22rem 0 var(--lime);
+    }
+
+    .capture-row {
+      min-height: 4.9rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: .8rem;
+    }
+
+    .date-toggle {
+      justify-self: start;
+      min-height: 2.9rem;
+      padding: 0 .85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 750;
+      touch-action: manipulation;
+    }
+
+    .switch-dot {
+      width: 1.9rem;
+      height: 1.15rem;
+      padding: .15rem;
+      border-radius: 999px;
+      background: #b8b0a5;
+      transition: background .18s ease;
+    }
+
+    .switch-dot::after {
+      content: "";
+      display: block;
+      width: .85rem;
+      height: .85rem;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .18s ease;
+    }
+
+    .date-toggle[aria-pressed="true"] .switch-dot { background: var(--ink); }
+    .date-toggle[aria-pressed="true"] .switch-dot::after { transform: translateX(.75rem); background: var(--lime); }
+
+    .shutter {
+      width: 4.7rem;
+      height: 4.7rem;
+      padding: 0;
+      border: .23rem solid var(--ink);
+      border-radius: 50%;
+      background: var(--cream);
+      box-shadow: inset 0 0 0 .35rem var(--cream), inset 0 0 0 1.8rem var(--lime), 0 .25rem .8rem rgba(25,23,20,.2);
+      touch-action: manipulation;
+    }
+
+    .shutter:active { transform: scale(.96); }
+    .shutter:disabled { opacity: .42; }
+
+    .privacy-note {
+      justify-self: end;
+      max-width: 5.5rem;
+      color: var(--muted);
+      font-size: .72rem;
+      line-height: 1.35;
+      text-align: right;
+    }
+
+    .review-actions {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: .65rem;
+    }
+
+    .app.review-mode .live-actions { display: none; }
+    .app.review-mode .review-actions { display: grid; }
+    .app.review-mode .topbar .icon-button { visibility: hidden; }
+
+    .action-button {
+      min-height: 3.25rem;
+      border: 1px solid var(--ink);
+      border-radius: .9rem;
+      background: var(--ink);
+      color: var(--cream);
+      font-weight: 800;
+      touch-action: manipulation;
+    }
+
+    .action-button.primary {
+      background: var(--lime);
+      color: var(--ink);
+    }
+
+    .action-button.retake {
+      grid-column: 1 / -1;
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(1rem + env(safe-area-inset-bottom));
+      z-index: 20;
+      max-width: calc(100% - 2rem);
+      padding: .72rem 1rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--cream);
+      font-size: .85rem;
+      font-weight: 700;
+      text-align: center;
+      transform: translate(-50%, 1rem);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-height: 43rem) {
+      .app { gap: .45rem; padding-top: max(.55rem, env(safe-area-inset-top)); }
+      .topbar { min-height: 2.5rem; }
+      .camera-shell { width: min(100%, calc((100svh - 16.5rem) * .75)); }
+      .controls { gap: .45rem; }
+      .filter-chip { min-height: 2.5rem; }
+      .capture-row { min-height: 4.1rem; }
+      .shutter { width: 4.05rem; height: 4.05rem; }
+      .status { font-size: .75rem; }
+    }
+
+    @media (min-width: 36rem) {
+      .app { padding-inline: 1.4rem; }
+      .filter-row { margin-inline: -1.4rem; padding-inline: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>まちフィルム</h1>
+      </div>
+      <button class="icon-button" id="switchCamera" type="button">カメラ切替</button>
+    </header>
+
+    <section class="camera-shell" id="cameraShell" data-filter="さんぽ" aria-label="カメラのプレビュー">
+      <video id="video" autoplay muted playsinline></video>
+      <div class="live-effects" aria-hidden="true">
+        <div class="grain" id="grain"></div>
+        <div class="vignette"></div>
+      </div>
+      <time class="date-stamp" id="dateStamp"></time>
+      <img class="captured-photo" id="capturedPhoto" alt="撮影した写真">
+      <div class="camera-fallback" id="cameraFallback">
+        <div class="error-card">
+          <p id="errorMessage">カメラを準備しています。</p>
+          <button class="retry-button" id="retryButton" type="button">もう一度試す</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="status" id="status" aria-live="polite">カメラを準備しています…</p>
+
+    <section class="controls live-actions" aria-label="撮影設定">
+      <div class="filter-row" id="filterRow" aria-label="フィルター">
+        <button class="filter-chip active" type="button" data-filter="さんぽ" aria-pressed="true">さんぽ</button>
+        <button class="filter-chip" type="button" data-filter="ゆうやけ" aria-pressed="false">ゆうやけ</button>
+        <button class="filter-chip" type="button" data-filter="あお" aria-pressed="false">あお</button>
+        <button class="filter-chip" type="button" data-filter="よる" aria-pressed="false">よる</button>
+        <button class="filter-chip" type="button" data-filter="しろくろ" aria-pressed="false">しろくろ</button>
+        <button class="filter-chip" type="button" data-filter="きおく" aria-pressed="false">きおく</button>
+      </div>
+
+      <div class="capture-row">
+        <button class="date-toggle" id="dateToggle" type="button" aria-pressed="true">
+          <span>日付</span><span class="switch-dot" aria-hidden="true"></span>
+        </button>
+        <button class="shutter" id="shutter" type="button" aria-label="写真を撮る" disabled></button>
+        <span class="privacy-note">写真は端末内だけで処理</span>
+      </div>
+    </section>
+
+    <section class="controls review-actions" aria-label="撮影した写真の操作">
+      <button class="action-button primary" id="saveButton" type="button">保存</button>
+      <button class="action-button" id="shareButton" type="button">共有</button>
+      <button class="action-button retake" id="retakeButton" type="button">撮り直す</button>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas id="workCanvas" hidden></canvas>
+  <canvas id="grainTile" width="180" height="180" hidden></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const FILTERS = {
+        'さんぽ': 'sepia(.08) saturate(.88) contrast(.94) brightness(1.02)',
+        'ゆうやけ': 'sepia(.28) saturate(1.2) hue-rotate(-9deg) contrast(1.02) brightness(1.02)',
+        'あお': 'saturate(1.18) hue-rotate(8deg) contrast(1.03) brightness(.99)',
+        'よる': 'saturate(1.24) contrast(1.24) brightness(.74)',
+        'しろくろ': 'grayscale(1) contrast(1.25) brightness(.94)',
+        'きおく': 'sepia(.58) saturate(.76) contrast(.93) brightness(1.02)'
+      };
+
+      const app = document.getElementById('app');
+      const shell = document.getElementById('cameraShell');
+      const video = document.getElementById('video');
+      const fallback = document.getElementById('cameraFallback');
+      const errorMessage = document.getElementById('errorMessage');
+      const retryButton = document.getElementById('retryButton');
+      const status = document.getElementById('status');
+      const shutter = document.getElementById('shutter');
+      const switchCamera = document.getElementById('switchCamera');
+      const dateToggle = document.getElementById('dateToggle');
+      const dateStamp = document.getElementById('dateStamp');
+      const filterRow = document.getElementById('filterRow');
+      const capturedPhoto = document.getElementById('capturedPhoto');
+      const saveButton = document.getElementById('saveButton');
+      const shareButton = document.getElementById('shareButton');
+      const retakeButton = document.getElementById('retakeButton');
+      const workCanvas = document.getElementById('workCanvas');
+      const grainTile = document.getElementById('grainTile');
+      const grain = document.getElementById('grain');
+      const toast = document.getElementById('toast');
+
+      let stream = null;
+      let facingMode = 'environment';
+      let activeFilter = 'さんぽ';
+      let dateEnabled = true;
+      let capturedBlob = null;
+      let capturedUrl = null;
+      let toastTimer = null;
+
+      function dateText() {
+        const now = new Date();
+        const year = String(now.getFullYear()).slice(-2);
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year} ${month} ${day}`;
+      }
+
+      function updateDate() {
+        dateStamp.textContent = dateText();
+        dateStamp.hidden = !dateEnabled;
+      }
+
+      function createGrain() {
+        const ctx = grainTile.getContext('2d');
+        const image = ctx.createImageData(grainTile.width, grainTile.height);
+        for (let i = 0; i < image.data.length; i += 4) {
+          const value = Math.random() < .5 ? 20 : 235;
+          image.data[i] = value;
+          image.data[i + 1] = value;
+          image.data[i + 2] = value;
+          image.data[i + 3] = Math.floor(Math.random() * 34);
+        }
+        ctx.putImageData(image, 0, 0);
+        grain.style.backgroundImage = `url(${grainTile.toDataURL('image/png')})`;
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('visible'), 2400);
+      }
+
+      function stopStream() {
+        if (!stream) return;
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+        video.srcObject = null;
+      }
+
+      function cameraErrorMessage(error) {
+        if (!window.isSecureContext) {
+          return 'カメラは安全な接続でのみ使えます。アドレスが「https://」で始まるページを開いてください。';
+        }
+        if (error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) {
+          return 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してから、もう一度お試しください。';
+        }
+        if (error && (error.name === 'NotFoundError' || error.name === 'OverconstrainedError')) {
+          return '使えるカメラが見つかりませんでした。端末のカメラを確認してください。';
+        }
+        if (error && error.name === 'NotReadableError') {
+          return 'ほかのアプリがカメラを使用している可能性があります。閉じてから、もう一度お試しください。';
+        }
+        return 'カメラを開始できませんでした。設定を確認して、もう一度お試しください。';
+      }
+
+      async function startCamera() {
+        shutter.disabled = true;
+        fallback.classList.remove('visible');
+        status.textContent = 'カメラを準備しています…';
+        stopStream();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          errorMessage.textContent = 'このブラウザではカメラを使えません。最新版のSafariでお試しください。';
+          fallback.classList.add('visible');
+          status.textContent = 'カメラを開始できませんでした';
+          return;
+        }
+
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: facingMode },
+              width: { ideal: 1920 },
+              height: { ideal: 1440 }
+            }
+          });
+          video.srcObject = stream;
+          await video.play();
+          await new Promise(resolve => {
+            if (video.readyState >= 2 && video.videoWidth) return resolve();
+            video.addEventListener('loadeddata', resolve, { once: true });
+          });
+          video.classList.toggle('mirrored', facingMode === 'user');
+          shutter.disabled = false;
+          status.textContent = `${activeFilter}の色で撮影します`;
+        } catch (error) {
+          console.warn(error);
+          errorMessage.textContent = cameraErrorMessage(error);
+          fallback.classList.add('visible');
+          status.textContent = 'カメラを開始できませんでした';
+        }
+      }
+
+      function cropForThreeByFour(sourceWidth, sourceHeight) {
+        const targetRatio = 3 / 4;
+        const sourceRatio = sourceWidth / sourceHeight;
+        if (sourceRatio > targetRatio) {
+          const width = sourceHeight * targetRatio;
+          return { x: (sourceWidth - width) / 2, y: 0, width, height: sourceHeight };
+        }
+        const height = sourceWidth / targetRatio;
+        return { x: 0, y: (sourceHeight - height) / 2, width: sourceWidth, height };
+      }
+
+      function drawFilmPhoto() {
+        const source = cropForThreeByFour(video.videoWidth, video.videoHeight);
+        const outputWidth = 1200;
+        const outputHeight = 1600;
+        workCanvas.width = outputWidth;
+        workCanvas.height = outputHeight;
+        const ctx = workCanvas.getContext('2d', { alpha: false });
+
+        ctx.save();
+        ctx.filter = FILTERS[activeFilter];
+        if (facingMode === 'user') {
+          ctx.translate(outputWidth, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(
+          video,
+          source.x, source.y, source.width, source.height,
+          0, 0, outputWidth, outputHeight
+        );
+        ctx.restore();
+        ctx.filter = 'none';
+
+        ctx.save();
+        ctx.globalAlpha = activeFilter === 'しろくろ' ? .38 : .2;
+        ctx.globalCompositeOperation = activeFilter === 'しろくろ' ? 'overlay' : 'soft-light';
+        const pattern = ctx.createPattern(grainTile, 'repeat');
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, outputWidth, outputHeight);
+        ctx.restore();
+
+        const vignette = ctx.createRadialGradient(
+          outputWidth / 2, outputHeight / 2, outputWidth * .2,
+          outputWidth / 2, outputHeight / 2, outputHeight * .67
+        );
+        vignette.addColorStop(0, 'rgba(10,8,6,0)');
+        vignette.addColorStop(.58, 'rgba(10,8,6,0)');
+        vignette.addColorStop(.82, 'rgba(10,8,6,.11)');
+        vignette.addColorStop(1, 'rgba(10,8,6,.45)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, outputWidth, outputHeight);
+
+        if (dateEnabled) {
+          ctx.save();
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = '800 42px ui-monospace, Menlo, Monaco, Consolas, monospace';
+          ctx.letterSpacing = '5px';
+          ctx.shadowColor = 'rgba(255,96,30,.52)';
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = '#ff7a3b';
+          ctx.fillText(dateText(), outputWidth - 66, outputHeight - 64);
+          ctx.restore();
+        }
+      }
+
+      async function capture() {
+        if (!stream || !video.videoWidth || shutter.disabled) return;
+        shutter.disabled = true;
+        status.textContent = '写真を仕上げています…';
+        try {
+          createGrain();
+          drawFilmPhoto();
+          capturedBlob = await new Promise(resolve => workCanvas.toBlob(resolve, 'image/jpeg', .92));
+          if (!capturedBlob) throw new Error('画像を作れませんでした');
+          if (capturedUrl) URL.revokeObjectURL(capturedUrl);
+          capturedUrl = URL.createObjectURL(capturedBlob);
+          capturedPhoto.src = capturedUrl;
+          shell.classList.add('review');
+          app.classList.add('review-mode');
+          status.textContent = `${activeFilter}で撮影しました`;
+        } catch (error) {
+          console.warn(error);
+          showToast('撮影に失敗しました。もう一度お試しください。');
+        } finally {
+          shutter.disabled = false;
+        }
+      }
+
+      function fileName() {
+        const now = new Date();
+        const pad = value => String(value).padStart(2, '0');
+        return `まちフィルム_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+      }
+
+      function savePhoto() {
+        if (!capturedBlob || !capturedUrl) return;
+        const link = document.createElement('a');
+        link.href = capturedUrl;
+        link.download = fileName();
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('写真を保存しました');
+      }
+
+      async function sharePhoto() {
+        if (!capturedBlob) return;
+        const file = new File([capturedBlob], fileName(), { type: 'image/jpeg' });
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file] });
+          } else {
+            showToast('この端末では共有できません。先に保存してください。');
+          }
+        } catch (error) {
+          if (error && error.name !== 'AbortError') {
+            showToast('共有できませんでした');
+          }
+        }
+      }
+
+      function retake() {
+        shell.classList.remove('review');
+        app.classList.remove('review-mode');
+        status.textContent = `${activeFilter}の色で撮影します`;
+      }
+
+      filterRow.addEventListener('click', event => {
+        const chip = event.target.closest('[data-filter]');
+        if (!chip) return;
+        activeFilter = chip.dataset.filter;
+        document.documentElement.style.setProperty('--filter', FILTERS[activeFilter]);
+        shell.dataset.filter = activeFilter;
+        filterRow.querySelectorAll('.filter-chip').forEach(item => {
+          const selected = item === chip;
+          item.classList.toggle('active', selected);
+          item.setAttribute('aria-pressed', String(selected));
+        });
+        status.textContent = `${activeFilter}の色で撮影します`;
+        chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      });
+
+      dateToggle.addEventListener('click', () => {
+        dateEnabled = !dateEnabled;
+        dateToggle.setAttribute('aria-pressed', String(dateEnabled));
+        updateDate();
+        showToast(dateEnabled ? '日付を入れます' : '日付を入れません');
+      });
+
+      switchCamera.addEventListener('click', async () => {
+        facingMode = facingMode === 'environment' ? 'user' : 'environment';
+        await startCamera();
+      });
+
+      retryButton.addEventListener('click', startCamera);
+      shutter.addEventListener('click', capture);
+      saveButton.addEventListener('click', savePhoto);
+      shareButton.addEventListener('click', sharePhoto);
+      retakeButton.addEventListener('click', retake);
+      window.addEventListener('pagehide', stopStream);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !stream && !app.classList.contains('review-mode')) {
+          startCamera();
+        }
+      });
+
+      createGrain();
+      updateDate();
+      startCamera();
+    })();
+  </script>
+</body>
+</html>
